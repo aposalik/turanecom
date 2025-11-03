@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.2
+-- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
--- Host: 127.0.0.1:3306
--- Generation Time: Oct 26, 2025 at 09:26 AM
--- Server version: 11.8.3-MariaDB-log
--- PHP Version: 7.2.34
+-- Host: localhost
+-- Generation Time: Nov 03, 2025 at 11:41 AM
+-- Server version: 10.4.28-MariaDB
+-- PHP Version: 8.2.4
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,8 +18,90 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `u104259443_turanecom`
+-- Database: `turanecom`
 --
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `application_logs`
+--
+
+CREATE TABLE `application_logs` (
+  `id` int(11) NOT NULL,
+  `application_id` int(11) NOT NULL,
+  `action_type` varchar(100) NOT NULL,
+  `action_details` text DEFAULT NULL,
+  `new_status` varchar(50) DEFAULT NULL,
+  `admin_id` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `application_logs`
+--
+
+INSERT INTO `application_logs` (`id`, `application_id`, `action_type`, `action_details`, `new_status`, `admin_id`, `created_at`) VALUES
+(1, 19, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - abdullah ', 'draft', NULL, '2025-10-30 10:16:22'),
+(2, 19, 'Ödeme Yapıldı', 'Dekont yüklendi ve ödeme alındı', 'paid', NULL, '2025-10-30 10:16:34'),
+(3, 20, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Fahad LLC', 'draft', NULL, '2025-10-30 11:16:33'),
+(4, 21, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Fahad LLC', 'draft', NULL, '2025-10-30 12:12:17'),
+(5, 21, 'Ödeme Yapıldı', 'Dekont yüklendi ve ödeme alındı', 'paid', NULL, '2025-10-30 12:12:33'),
+(6, 22, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - abdullah ', 'draft', NULL, '2025-10-30 12:42:34'),
+(7, 23, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Salik LLC', 'draft', NULL, '2025-10-31 16:12:10'),
+(8, 23, 'Ödeme Yapıldı', 'Dekont yüklendi ve ödeme alındı', 'paid', NULL, '2025-10-31 16:12:20'),
+(9, 24, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Shamsi LLC', 'draft', NULL, '2025-10-31 16:18:24'),
+(10, 24, 'Ödeme Yapıldı', 'Dekont yüklendi ve ödeme alındı', 'paid', NULL, '2025-10-31 16:18:38'),
+(11, 25, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Omid LLC', 'draft', NULL, '2025-11-01 23:01:22'),
+(12, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:32'),
+(13, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:37'),
+(14, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:37'),
+(15, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:38'),
+(16, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:38'),
+(17, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:38'),
+(18, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:41'),
+(19, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:42'),
+(20, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:01:54'),
+(21, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:02:36'),
+(22, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:06:07'),
+(23, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:09:01'),
+(24, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:13:45'),
+(25, 25, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-01 23:16:15'),
+(26, 26, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Chal LLC ', 'draft', NULL, '2025-11-02 01:09:12'),
+(27, 26, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-02 01:09:19'),
+(28, 27, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Afrika LLC', 'draft', NULL, '2025-11-02 10:36:38'),
+(29, 27, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-02 10:36:45'),
+(30, 28, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Asia LLC ', 'draft', NULL, '2025-11-02 10:39:20'),
+(31, 28, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-02 10:39:30'),
+(32, 29, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Salik LLC', 'draft', NULL, '2025-11-02 10:45:05'),
+(33, 29, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-02 10:45:12'),
+(34, 30, 'Başvuru Oluşturuldu', 'Şirket başvurusu oluşturuldu - Kaya LLC ', 'draft', NULL, '2025-11-02 10:53:36'),
+(35, 30, 'Ödeme Dekontu', 'Dekont yüklendi. Admin onayı bekliyor.', 'pending_payment', NULL, '2025-11-02 10:53:43');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `bank_accounts`
+--
+
+CREATE TABLE `bank_accounts` (
+  `id` int(11) NOT NULL,
+  `bank_name` varchar(255) NOT NULL,
+  `account_name` varchar(255) NOT NULL,
+  `account_number` varchar(100) DEFAULT NULL,
+  `iban` varchar(100) DEFAULT NULL,
+  `swift` varchar(50) DEFAULT NULL,
+  `currency` varchar(3) DEFAULT 'USD',
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `bank_accounts`
+--
+
+INSERT INTO `bank_accounts` (`id`, `bank_name`, `account_name`, `account_number`, `iban`, `swift`, `currency`, `is_active`, `created_at`) VALUES
+(8, 'Ziraat Bankası', 'TURAN ECOM LLC', '1234567890', 'TR123456789012345678901234', NULL, 'USD', 1, '2025-10-30 09:45:40');
 
 -- --------------------------------------------------------
 
@@ -190,21 +272,21 @@ CREATE TABLE `blog_post_tags` (
 
 INSERT INTO `blog_post_tags` (`post_id`, `tag_id`) VALUES
 (1, 1),
-(3, 1),
-(6, 1),
-(8, 1),
-(10, 1),
-(4, 3),
-(7, 3),
 (2, 5),
 (2, 6),
-(5, 6),
 (2, 7),
+(3, 1),
+(3, 9),
+(4, 3),
+(4, 10),
+(5, 6),
+(5, 9),
+(6, 1),
+(7, 3),
+(8, 1),
 (9, 7),
 (9, 8),
-(3, 9),
-(5, 9),
-(4, 10);
+(10, 1);
 
 -- --------------------------------------------------------
 
@@ -238,6 +320,26 @@ INSERT INTO `blog_tags` (`id`, `tag_name`, `tag_slug`, `created_at`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `companies`
+--
+
+CREATE TABLE `companies` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `company_name` varchar(255) NOT NULL,
+  `company_type` varchar(100) DEFAULT NULL,
+  `country_code` varchar(3) DEFAULT NULL,
+  `address` text DEFAULT NULL,
+  `tax_id` varchar(100) DEFAULT NULL,
+  `registration_date` date DEFAULT NULL,
+  `status` enum('active','pending','suspended') DEFAULT 'pending',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `company_addresses`
 --
 
@@ -259,6 +361,55 @@ CREATE TABLE `company_addresses` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `company_applications`
+--
+
+CREATE TABLE `company_applications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `company_name_1` varchar(255) NOT NULL,
+  `company_type` varchar(100) DEFAULT NULL,
+  `state_code` varchar(10) DEFAULT NULL,
+  `status` enum('draft','pending_payment','paid','processing','completed','cancelled') DEFAULT 'draft',
+  `transaction_id` int(11) DEFAULT NULL,
+  `final_amount` decimal(10,2) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `country_code` varchar(2) DEFAULT 'US',
+  `discount_code` varchar(50) DEFAULT NULL,
+  `discount_amount` decimal(10,2) DEFAULT 0.00,
+  `company_name_2` varchar(255) DEFAULT NULL,
+  `company_name_3` varchar(255) DEFAULT NULL,
+  `partners_count` int(11) DEFAULT 0,
+  `partners_data` text DEFAULT NULL,
+  `selected_packages` text DEFAULT NULL,
+  `total_amount` decimal(10,2) DEFAULT NULL,
+  `company_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `company_applications`
+--
+
+INSERT INTO `company_applications` (`id`, `user_id`, `company_name_1`, `company_type`, `state_code`, `status`, `transaction_id`, `final_amount`, `created_at`, `updated_at`, `country_code`, `discount_code`, `discount_amount`, `company_name_2`, `company_name_3`, `partners_count`, `partners_data`, `selected_packages`, `total_amount`, `company_id`) VALUES
+(17, 24, 'abdullah ', 'LLC', 'WY', 'draft', NULL, 298.99, '2025-10-29 15:41:00', '2025-10-29 15:41:00', 'US', '', 0.00, 'abdulah ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL),
+(18, 24, 'abdullah ', 'LLC', 'WY', 'paid', 1, 298.99, '2025-10-29 15:41:14', '2025-10-29 15:59:52', 'US', '', 0.00, 'abdulah ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL),
+(19, 24, 'abdullah ', 'LLC', 'WY', 'paid', 2, 298.99, '2025-10-30 10:16:22', '2025-10-30 10:16:34', 'US', '', 0.00, 'abdulah ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL),
+(20, 24, 'Fahad LLC', 'LLC', 'WY', 'draft', NULL, 298.99, '2025-10-30 11:16:33', '2025-10-30 11:16:33', 'US', '', 0.00, 'Fahad LLC', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL),
+(21, 24, 'Fahad LLC', 'LLC', 'WY', 'paid', 5, 298.99, '2025-10-30 12:12:17', '2025-10-30 12:12:33', 'US', '', 0.00, 'Fahad LLC', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL),
+(22, 24, 'abdullah ', 'LLC', 'WY', 'draft', NULL, 298.99, '2025-10-30 12:42:34', '2025-10-30 12:42:34', 'US', '', 0.00, 'abdulah ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL),
+(23, 25, 'Salik LLC', 'LLC', 'WY', 'paid', 8, 397.99, '2025-10-31 16:12:10', '2025-10-31 16:12:20', 'US', '', 0.00, 'Salik LLC', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375},{\"id\":7,\"price\":99}]', 397.99, NULL),
+(24, 25, 'Shamsi LLC', 'LLC', 'WY', 'paid', 10, 397.99, '2025-10-31 16:18:24', '2025-10-31 16:18:38', 'US', '', 0.00, 'Shamsi LLC', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375},{\"id\":7,\"price\":99}]', 397.99, NULL),
+(25, 26, 'Omid LLC', 'C-CORP', 'DE', 'pending_payment', 25, 348.99, '2025-11-01 23:01:22', '2025-11-01 23:16:15', 'US', '', 0.00, 'Omid LLc', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 348.99, NULL),
+(26, 26, 'Chal LLC ', 'LLC', 'WY', 'pending_payment', 27, 397.99, '2025-11-02 01:09:12', '2025-11-02 01:09:19', 'US', '', 0.00, 'Chal LLC ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375},{\"id\":7,\"price\":99}]', 397.99, NULL),
+(27, 28, 'Afrika LLC', 'LLC', 'WY', 'pending_payment', 29, 397.99, '2025-11-02 10:36:38', '2025-11-02 10:36:45', 'US', '', 0.00, 'Afrika LLC', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375},{\"id\":7,\"price\":99}]', 397.99, NULL),
+(28, 28, 'Asia LLC ', 'LLC', 'DE', 'pending_payment', 31, 547.99, '2025-11-02 10:39:20', '2025-11-02 10:39:30', 'US', '', 0.00, 'Asia LLC ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375},{\"id\":11,\"price\":199}]', 547.99, NULL),
+(29, 26, 'Salik LLC', 'LLC', 'WY', 'pending_payment', 33, 596.99, '2025-11-02 10:45:05', '2025-11-02 10:45:12', 'US', '', 0.00, 'Salik LLC', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375},{\"id\":7,\"price\":99},{\"id\":11,\"price\":199}]', 596.99, NULL),
+(30, 25, 'Kaya LLC ', 'LLC', 'WY', 'pending_payment', 35, 298.99, '2025-11-02 10:53:36', '2025-11-02 10:53:43', 'US', '', 0.00, 'Kaya LLC ', NULL, 1, '[]', '[{\"id\":\"4\",\"price\":99},{\"id\":\"5\",\"price\":99.9899999999999948840923025272786617279052734375}]', 298.99, NULL);
 
 -- --------------------------------------------------------
 
@@ -480,6 +631,58 @@ INSERT INTO `company_status` (`id`, `registration_id`, `status`, `current_step`,
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `countries`
+--
+
+CREATE TABLE `countries` (
+  `id` int(11) NOT NULL,
+  `code` varchar(3) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `flag_emoji` varchar(10) DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `countries`
+--
+
+INSERT INTO `countries` (`id`, `code`, `name`, `flag_emoji`, `is_active`, `created_at`) VALUES
+(1, 'US', 'Amerika Birleşik Devletleri', '🇺🇸', 1, '2025-10-26 15:26:45'),
+(2, 'AE', 'Birleşik Arap Emirlikleri', '🇦🇪', 1, '2025-10-26 15:26:45'),
+(3, 'GB', 'İngiltere', '🇬🇧', 1, '2025-10-26 15:26:45');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `discount_codes`
+--
+
+CREATE TABLE `discount_codes` (
+  `id` int(11) NOT NULL,
+  `code` varchar(50) NOT NULL,
+  `discount_type` enum('percentage','fixed') NOT NULL,
+  `discount_value` decimal(10,2) NOT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `valid_from` timestamp NULL DEFAULT NULL,
+  `valid_until` timestamp NULL DEFAULT NULL,
+  `max_uses` int(11) DEFAULT NULL,
+  `used_count` int(11) DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `discount_codes`
+--
+
+INSERT INTO `discount_codes` (`id`, `code`, `discount_type`, `discount_value`, `is_active`, `valid_from`, `valid_until`, `max_uses`, `used_count`, `created_at`) VALUES
+(1, 'YENI10', 'percentage', 10.00, 1, NULL, NULL, NULL, 0, '2025-10-29 15:24:39'),
+(2, 'WELCOME10', 'percentage', 10.00, 1, NULL, NULL, NULL, 0, '2025-10-29 15:24:39'),
+(3, 'SAVE50', 'fixed', 50.00, 1, NULL, NULL, NULL, 0, '2025-10-29 15:24:39');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `extra_services`
 --
 
@@ -508,6 +711,136 @@ INSERT INTO `extra_services` (`id`, `company_id`, `service_key`, `service_name`,
 (5, 23, 'mail_forwarding', 'Posta Yönlendirme', 149.00, 'bank_transfer', 'pending', '2025-03-21 11:45:57', NULL, 'none', NULL, 'Banka havalesi ile ödeme', '2025-03-21 11:45:57', '2025-03-21 11:45:57'),
 (6, 23, 'express_itin', 'Express ITIN', 499.00, 'bank_transfer', 'pending', '2025-03-21 11:46:17', NULL, 'none', NULL, 'Banka havalesi ile ödeme', '2025-03-21 11:46:17', '2025-03-21 11:46:17'),
 (7, 23, 'consulting_service', 'Danışmanlık Hizmeti', 499.00, 'bank_transfer', 'pending', '2025-03-21 11:46:31', NULL, 'none', NULL, 'Banka havalesi ile ödeme', '2025-03-21 11:46:31', '2025-03-21 11:46:31');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `packages`
+--
+
+CREATE TABLE `packages` (
+  `id` int(11) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `price` decimal(10,2) DEFAULT NULL,
+  `country_code` varchar(3) DEFAULT 'US',
+  `features` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`features`)),
+  `logo` varchar(255) DEFAULT NULL,
+  `is_home_featured` tinyint(1) DEFAULT 0,
+  `display_order` int(11) DEFAULT 0,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `packages`
+--
+
+INSERT INTO `packages` (`id`, `name`, `description`, `price`, `country_code`, `features`, `logo`, `is_home_featured`, `display_order`, `is_active`, `created_at`) VALUES
+(1, 'Delaware LLC Kurulum', 'Delaware eyaletinde LLC şirketi kurulum hizmeti', 299.00, 'US', NULL, NULL, 1, 1, 1, '2025-10-26 15:26:55'),
+(2, 'Nevada Corporation', 'Nevada eyaletinde Corporation şirketi kurulum hizmeti', 399.00, 'US', NULL, NULL, 1, 2, 1, '2025-10-26 15:26:55'),
+(3, 'Wyoming LLC', 'Wyoming eyaletinde LLC şirketi kurulum hizmeti', 249.00, 'US', NULL, NULL, 1, 3, 1, '2025-10-26 15:26:55'),
+(4, 'Şirket Kuruluş Paketi', 'Beneficial Owner Information (BOI) raporlama hizmeti.', 99.00, 'US', '[\"BOI form hazırlama\", \"FinCEN dosyalama\", \"Yıllık güncelleme hatırlatması\", \"Uyumluluk danışmanlığı\"]', NULL, 0, 1, 1, '2025-10-28 17:06:24'),
+(5, 'Adres & Yasal Temsilci Paketi', 'Kayıtlı ofis adresi ve yasal temsilcilik hizmeti.', 99.99, 'US', '[\"Prestijli iş adresi\", \"Posta alım hizmeti\", \"Yasal bildirim kabulü\", \"Posta tarama ve iletme\", \"Dijital posta bildirimi\"]', NULL, 0, 2, 1, '2025-10-28 17:06:24'),
+(6, 'ITIN Başvurusu', 'Individual Taxpayer Identification Number (ITIN) başvuru hizmeti.', 299.00, 'US', '[\"ITIN form hazırlama\", \"IRS başvuru takibi\", \"Belge doğrulama\"]', NULL, 0, 3, 1, '2025-10-28 17:06:24'),
+(7, 'EIN Başvurusu', 'Employer Identification Number (EIN) başvuru hizmeti.', 99.00, 'US', '[\"EIN form doldurma\", \"IRS başvurusu\", \"Anında onay takibi\"]', NULL, 0, 4, 1, '2025-10-28 17:06:24'),
+(8, 'Ekspres ITIN', 'Hızlandırılmış ITIN başvuru hizmeti.', 399.00, 'US', '[\"Öncelikli işlem\", \"Ekspres başvuru\", \"7-10 iş günü sonuç\"]', NULL, 0, 5, 1, '2025-10-28 17:06:24'),
+(9, 'Vergi Paketi', 'ABD vergi sistemi uyumluluğu için komple paket.', 699.00, 'US', '[\"Federal vergi kimlik numarası\", \"Eyalet vergi kaydı\", \"Yıllık vergi takvimi\"]', NULL, 0, 6, 1, '2025-10-28 17:06:24'),
+(10, 'Banka Hesabı Açma', 'ABD banka hesabı açma desteği', 499.00, 'US', '[\"Banka seçimi danışmanlığı\", \"Başvuru desteği\", \"Belge hazırlama\"]', NULL, 0, 7, 1, '2025-10-28 17:06:24'),
+(11, 'Stripe Hesabı', 'Stripe ödeme sistemi kurulumu', 199.00, 'US', '[\"Stripe hesap açma\", \"Entegrasyon desteği\", \"Test işlemleri\"]', NULL, 0, 8, 1, '2025-10-28 17:06:24'),
+(12, 'PayPal Business', 'PayPal business hesabı kurulumu', 149.00, 'US', '[\"PayPal hesap açma\", \"Doğrulama desteği\", \"Entegrasyon\"]', NULL, 0, 9, 1, '2025-10-28 17:06:24');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `package_documents`
+--
+
+CREATE TABLE `package_documents` (
+  `id` int(11) NOT NULL,
+  `purchased_package_id` int(11) NOT NULL,
+  `document_name` varchar(255) NOT NULL,
+  `is_required` tinyint(1) DEFAULT 1,
+  `is_uploaded` tinyint(1) DEFAULT 0,
+  `uploaded_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `file_path` varchar(255) DEFAULT NULL,
+  `requested_at` timestamp NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `package_process_logs`
+--
+
+CREATE TABLE `package_process_logs` (
+  `id` int(11) NOT NULL,
+  `purchased_package_id` int(11) NOT NULL,
+  `action_type` varchar(100) NOT NULL,
+  `action_details` text DEFAULT NULL,
+  `new_status` varchar(50) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `package_process_logs`
+--
+
+INSERT INTO `package_process_logs` (`id`, `purchased_package_id`, `action_type`, `action_details`, `new_status`, `created_at`) VALUES
+(1, 45, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-30 10:16:34'),
+(2, 46, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-30 10:16:34'),
+(3, 51, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-30 12:12:33'),
+(4, 52, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-30 12:12:33'),
+(5, 58, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-31 16:12:20'),
+(6, 59, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-31 16:12:20'),
+(7, 60, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-31 16:12:20'),
+(8, 64, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-31 16:18:38'),
+(9, 65, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-31 16:18:38'),
+(10, 66, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-10-31 16:18:38'),
+(11, 69, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:32'),
+(12, 70, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:32'),
+(13, 71, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:37'),
+(14, 72, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:37'),
+(15, 73, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:37'),
+(16, 74, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:37'),
+(17, 75, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:38'),
+(18, 76, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:38'),
+(19, 77, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:38'),
+(20, 78, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:38'),
+(21, 79, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:38'),
+(22, 80, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:38'),
+(23, 81, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:41'),
+(24, 82, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:41'),
+(25, 83, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:42'),
+(26, 84, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:42'),
+(27, 85, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:54'),
+(28, 86, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:01:54'),
+(29, 87, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:02:36'),
+(30, 88, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:02:36'),
+(31, 89, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:06:07'),
+(32, 90, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:06:07'),
+(33, 91, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:09:01'),
+(34, 92, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:09:01'),
+(35, 93, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:13:45'),
+(36, 94, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:13:45'),
+(37, 95, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:16:15'),
+(38, 96, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-01 23:16:15'),
+(39, 100, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 01:09:19'),
+(40, 101, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 01:09:19'),
+(41, 102, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 01:09:19'),
+(42, 106, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:36:45'),
+(43, 107, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:36:45'),
+(44, 108, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:36:45'),
+(45, 112, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:39:30'),
+(46, 113, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:39:30'),
+(47, 114, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:39:30'),
+(48, 119, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:45:12'),
+(49, 120, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:45:12'),
+(50, 121, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:45:12'),
+(51, 122, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:45:12'),
+(52, 125, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:53:43'),
+(53, 126, 'status_change', 'Ödeme işlemi başlatıldı', 'pending_payment', '2025-11-02 10:53:43');
 
 -- --------------------------------------------------------
 
@@ -588,6 +921,120 @@ INSERT INTO `popups` (`id`, `title`, `description`, `link`, `image_url`, `is_act
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `purchased_packages`
+--
+
+CREATE TABLE `purchased_packages` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `package_id` int(11) NOT NULL,
+  `transaction_id` int(11) NOT NULL,
+  `status` enum('pending_payment','in_progress','waiting_documents','completed','cancelled') DEFAULT 'pending_payment',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `company_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `purchased_packages`
+--
+
+INSERT INTO `purchased_packages` (`id`, `user_id`, `package_id`, `transaction_id`, `status`, `created_at`, `company_id`) VALUES
+(21, 24, 4, 11, 'pending_payment', '2025-10-29 15:41:00', NULL),
+(22, 24, 5, 11, 'pending_payment', '2025-10-29 15:41:00', NULL),
+(23, 24, 4, 12, 'pending_payment', '2025-10-29 15:41:14', NULL),
+(24, 24, 5, 12, 'pending_payment', '2025-10-29 15:41:14', NULL),
+(39, 24, 4, 1, 'pending_payment', '2025-10-29 15:45:46', NULL),
+(40, 24, 5, 1, 'pending_payment', '2025-10-29 15:45:46', NULL),
+(41, 24, 4, 1, 'pending_payment', '2025-10-29 15:59:52', NULL),
+(42, 24, 5, 1, 'pending_payment', '2025-10-29 15:59:52', NULL),
+(43, 24, 4, 1, 'pending_payment', '2025-10-30 10:16:22', NULL),
+(44, 24, 5, 1, 'pending_payment', '2025-10-30 10:16:22', NULL),
+(45, 24, 4, 2, 'pending_payment', '2025-10-30 10:16:34', NULL),
+(46, 24, 5, 2, 'pending_payment', '2025-10-30 10:16:34', NULL),
+(47, 24, 4, 3, 'pending_payment', '2025-10-30 11:16:33', NULL),
+(48, 24, 5, 3, 'pending_payment', '2025-10-30 11:16:33', NULL),
+(49, 24, 4, 4, 'pending_payment', '2025-10-30 12:12:17', NULL),
+(50, 24, 5, 4, 'pending_payment', '2025-10-30 12:12:17', NULL),
+(51, 24, 4, 5, 'pending_payment', '2025-10-30 12:12:33', NULL),
+(52, 24, 5, 5, 'pending_payment', '2025-10-30 12:12:33', NULL),
+(53, 24, 4, 6, 'pending_payment', '2025-10-30 12:42:34', NULL),
+(54, 24, 5, 6, 'pending_payment', '2025-10-30 12:42:34', NULL),
+(55, 25, 4, 7, 'pending_payment', '2025-10-31 16:12:10', NULL),
+(56, 25, 5, 7, 'pending_payment', '2025-10-31 16:12:10', NULL),
+(57, 25, 7, 7, 'pending_payment', '2025-10-31 16:12:10', NULL),
+(58, 25, 4, 8, 'pending_payment', '2025-10-31 16:12:20', NULL),
+(59, 25, 5, 8, 'pending_payment', '2025-10-31 16:12:20', NULL),
+(60, 25, 7, 8, 'pending_payment', '2025-10-31 16:12:20', NULL),
+(61, 25, 4, 9, 'pending_payment', '2025-10-31 16:18:24', NULL),
+(62, 25, 5, 9, 'pending_payment', '2025-10-31 16:18:24', NULL),
+(63, 25, 7, 9, 'pending_payment', '2025-10-31 16:18:24', NULL),
+(64, 25, 4, 10, 'pending_payment', '2025-10-31 16:18:38', NULL),
+(65, 25, 5, 10, 'pending_payment', '2025-10-31 16:18:38', NULL),
+(66, 25, 7, 10, 'pending_payment', '2025-10-31 16:18:38', NULL),
+(67, 26, 4, 11, 'pending_payment', '2025-11-01 23:01:22', NULL),
+(68, 26, 5, 11, 'pending_payment', '2025-11-01 23:01:22', NULL),
+(69, 26, 4, 12, 'pending_payment', '2025-11-01 23:01:32', NULL),
+(70, 26, 5, 12, 'pending_payment', '2025-11-01 23:01:32', NULL),
+(71, 26, 4, 13, 'pending_payment', '2025-11-01 23:01:37', NULL),
+(72, 26, 5, 13, 'pending_payment', '2025-11-01 23:01:37', NULL),
+(73, 26, 4, 14, 'pending_payment', '2025-11-01 23:01:37', NULL),
+(74, 26, 5, 14, 'pending_payment', '2025-11-01 23:01:37', NULL),
+(75, 26, 4, 15, 'pending_payment', '2025-11-01 23:01:38', NULL),
+(76, 26, 5, 15, 'pending_payment', '2025-11-01 23:01:38', NULL),
+(77, 26, 4, 16, 'pending_payment', '2025-11-01 23:01:38', NULL),
+(78, 26, 5, 16, 'pending_payment', '2025-11-01 23:01:38', NULL),
+(79, 26, 4, 17, 'pending_payment', '2025-11-01 23:01:38', NULL),
+(80, 26, 5, 17, 'pending_payment', '2025-11-01 23:01:38', NULL),
+(81, 26, 4, 18, 'pending_payment', '2025-11-01 23:01:41', NULL),
+(82, 26, 5, 18, 'pending_payment', '2025-11-01 23:01:41', NULL),
+(83, 26, 4, 19, 'pending_payment', '2025-11-01 23:01:42', NULL),
+(84, 26, 5, 19, 'pending_payment', '2025-11-01 23:01:42', NULL),
+(85, 26, 4, 20, 'pending_payment', '2025-11-01 23:01:54', NULL),
+(86, 26, 5, 20, 'pending_payment', '2025-11-01 23:01:54', NULL),
+(87, 26, 4, 21, 'pending_payment', '2025-11-01 23:02:36', NULL),
+(88, 26, 5, 21, 'pending_payment', '2025-11-01 23:02:36', NULL),
+(89, 26, 4, 22, 'pending_payment', '2025-11-01 23:06:07', NULL),
+(90, 26, 5, 22, 'pending_payment', '2025-11-01 23:06:07', NULL),
+(91, 26, 4, 23, 'pending_payment', '2025-11-01 23:09:01', NULL),
+(92, 26, 5, 23, 'pending_payment', '2025-11-01 23:09:01', NULL),
+(93, 26, 4, 24, 'pending_payment', '2025-11-01 23:13:45', NULL),
+(94, 26, 5, 24, 'pending_payment', '2025-11-01 23:13:45', NULL),
+(95, 26, 4, 25, 'pending_payment', '2025-11-01 23:16:15', NULL),
+(96, 26, 5, 25, 'pending_payment', '2025-11-01 23:16:15', NULL),
+(97, 26, 4, 26, 'pending_payment', '2025-11-02 01:09:12', NULL),
+(98, 26, 5, 26, 'pending_payment', '2025-11-02 01:09:12', NULL),
+(99, 26, 7, 26, 'pending_payment', '2025-11-02 01:09:12', NULL),
+(100, 26, 4, 27, 'pending_payment', '2025-11-02 01:09:19', NULL),
+(101, 26, 5, 27, 'pending_payment', '2025-11-02 01:09:19', NULL),
+(102, 26, 7, 27, 'pending_payment', '2025-11-02 01:09:19', NULL),
+(103, 28, 4, 28, 'pending_payment', '2025-11-02 10:36:38', NULL),
+(104, 28, 5, 28, 'pending_payment', '2025-11-02 10:36:38', NULL),
+(105, 28, 7, 28, 'pending_payment', '2025-11-02 10:36:38', NULL),
+(106, 28, 4, 29, 'pending_payment', '2025-11-02 10:36:45', NULL),
+(107, 28, 5, 29, 'pending_payment', '2025-11-02 10:36:45', NULL),
+(108, 28, 7, 29, 'pending_payment', '2025-11-02 10:36:45', NULL),
+(109, 28, 4, 30, 'pending_payment', '2025-11-02 10:39:20', NULL),
+(110, 28, 5, 30, 'pending_payment', '2025-11-02 10:39:20', NULL),
+(111, 28, 11, 30, 'pending_payment', '2025-11-02 10:39:20', NULL),
+(112, 28, 4, 31, 'pending_payment', '2025-11-02 10:39:30', NULL),
+(113, 28, 5, 31, 'pending_payment', '2025-11-02 10:39:30', NULL),
+(114, 28, 11, 31, 'pending_payment', '2025-11-02 10:39:30', NULL),
+(115, 26, 4, 32, 'pending_payment', '2025-11-02 10:45:05', NULL),
+(116, 26, 5, 32, 'pending_payment', '2025-11-02 10:45:05', NULL),
+(117, 26, 7, 32, 'pending_payment', '2025-11-02 10:45:05', NULL),
+(118, 26, 11, 32, 'pending_payment', '2025-11-02 10:45:05', NULL),
+(119, 26, 4, 33, 'pending_payment', '2025-11-02 10:45:12', NULL),
+(120, 26, 5, 33, 'pending_payment', '2025-11-02 10:45:12', NULL),
+(121, 26, 7, 33, 'pending_payment', '2025-11-02 10:45:12', NULL),
+(122, 26, 11, 33, 'pending_payment', '2025-11-02 10:45:12', NULL),
+(123, 25, 4, 34, 'pending_payment', '2025-11-02 10:53:36', NULL),
+(124, 25, 5, 34, 'pending_payment', '2025-11-02 10:53:36', NULL),
+(125, 25, 4, 35, 'pending_payment', '2025-11-02 10:53:43', NULL),
+(126, 25, 5, 35, 'pending_payment', '2025-11-02 10:53:43', NULL);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `referrals`
 --
 
@@ -635,6 +1082,107 @@ INSERT INTO `referral_codes` (`id`, `user_id`, `code`, `bonus_amount`, `created_
 (3, 12, 'RDH42U1Y', 0.00, '2025-03-21 11:49:41', '2025-03-21 11:49:41'),
 (4, 13, 'RM57QHRD', 0.00, '2025-03-25 19:27:37', '2025-03-25 19:27:37'),
 (5, 15, '2UZQBIQA', 0.00, '2025-04-02 12:52:23', '2025-04-02 12:52:23');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `requested_documents`
+--
+
+CREATE TABLE `requested_documents` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `document_type` varchar(50) NOT NULL,
+  `document_name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `related_type` varchar(50) DEFAULT NULL,
+  `related_id` int(11) DEFAULT NULL,
+  `is_required` tinyint(1) DEFAULT 0,
+  `requested_by` int(11) DEFAULT NULL,
+  `requested_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `partner_index` int(11) DEFAULT NULL,
+  `partner_name` varchar(255) DEFAULT NULL,
+  `status` varchar(50) DEFAULT 'pending',
+  `is_uploaded` tinyint(1) DEFAULT 0,
+  `deadline` date DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `requested_documents`
+--
+
+INSERT INTO `requested_documents` (`id`, `user_id`, `document_type`, `document_name`, `description`, `related_type`, `related_id`, `is_required`, `requested_by`, `requested_at`, `partner_index`, `partner_name`, `status`, `is_uploaded`, `deadline`, `file_path`) VALUES
+(1, 24, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 19, 1, NULL, '2025-10-30 10:16:22', NULL, NULL, 'pending', 1, NULL, 'uploads/documents/69033e1650466_1761820182.jpg'),
+(2, 24, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 19, 1, NULL, '2025-10-30 10:16:22', NULL, NULL, 'pending', 1, NULL, 'uploads/documents/69033e27a1737_1761820199.jpg'),
+(9, 25, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'general', NULL, 1, NULL, '2025-10-31 16:02:16', NULL, NULL, 'pending', 0, NULL, NULL),
+(10, 25, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'general', NULL, 1, NULL, '2025-10-31 16:02:16', NULL, NULL, 'pending', 0, NULL, NULL),
+(11, 25, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 21, 1, NULL, '2025-10-31 16:10:50', NULL, NULL, 'pending', 0, NULL, NULL),
+(12, 25, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 21, 1, NULL, '2025-10-31 16:10:50', NULL, NULL, 'pending', 0, NULL, NULL),
+(15, 25, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 23, 1, NULL, '2025-10-31 16:12:53', NULL, NULL, 'pending', 1, NULL, 'uploads/documents/6904e0510dfd7_1761927249.jpg'),
+(16, 25, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 23, 1, NULL, '2025-10-31 16:12:53', NULL, NULL, 'pending', 0, NULL, NULL),
+(17, 24, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 21, 1, NULL, '2025-10-31 16:16:38', NULL, NULL, 'pending', 0, NULL, NULL),
+(18, 24, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 21, 1, NULL, '2025-10-31 16:16:38', NULL, NULL, 'pending', 0, NULL, NULL),
+(19, 24, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 19, 1, NULL, '2025-10-31 16:16:52', NULL, NULL, 'pending', 0, NULL, NULL),
+(20, 24, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 19, 1, NULL, '2025-10-31 16:16:52', NULL, NULL, 'pending', 0, NULL, NULL),
+(21, 24, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 18, 1, NULL, '2025-10-31 16:17:02', NULL, NULL, 'pending', 0, NULL, NULL),
+(22, 24, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 18, 1, NULL, '2025-10-31 16:17:02', NULL, NULL, 'pending', 0, NULL, NULL),
+(25, 25, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 24, 1, NULL, '2025-10-31 16:18:49', NULL, NULL, 'pending', 1, NULL, 'uploads/documents/690690a71702c_1762037927.jpg'),
+(26, 25, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 24, 1, NULL, '2025-10-31 16:18:49', NULL, NULL, 'pending', 0, NULL, NULL),
+(31, 26, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 25, 1, NULL, '2025-11-01 23:01:22', NULL, NULL, 'pending', 0, NULL, NULL),
+(32, 26, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 25, 1, NULL, '2025-11-01 23:01:22', NULL, NULL, 'pending', 1, NULL, 'uploads/documents/doc_32_1762041658.jpg'),
+(33, 26, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 25, 1, NULL, '2025-11-01 23:06:33', NULL, NULL, 'pending', 1, NULL, 'uploads/documents/69069a25b57b7_1762040357.jpg'),
+(34, 26, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 25, 1, NULL, '2025-11-01 23:06:33', NULL, NULL, 'pending', 0, NULL, NULL),
+(35, 25, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 25, 1, NULL, '2025-11-02 00:05:29', NULL, NULL, 'pending', 0, NULL, NULL),
+(36, 25, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 25, 1, NULL, '2025-11-02 00:05:29', NULL, NULL, 'pending', 0, NULL, NULL),
+(37, 26, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 26, 1, NULL, '2025-11-02 01:09:12', NULL, NULL, 'pending', 0, NULL, NULL),
+(38, 26, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 26, 1, NULL, '2025-11-02 01:09:12', NULL, NULL, 'pending', 0, NULL, NULL),
+(39, 26, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 26, 1, NULL, '2025-11-02 01:09:28', NULL, NULL, 'pending', 0, NULL, NULL),
+(40, 26, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 26, 1, NULL, '2025-11-02 01:09:28', NULL, NULL, 'pending', 0, NULL, NULL),
+(41, 24, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 22, 1, NULL, '2025-11-02 10:30:07', NULL, NULL, 'pending', 0, NULL, NULL),
+(42, 24, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 22, 1, NULL, '2025-11-02 10:30:07', NULL, NULL, 'pending', 0, NULL, NULL),
+(43, 28, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 27, 1, NULL, '2025-11-02 10:36:38', NULL, NULL, 'pending', 0, NULL, NULL),
+(44, 28, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 27, 1, NULL, '2025-11-02 10:36:38', NULL, NULL, 'pending', 0, NULL, NULL),
+(45, 28, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 27, 1, NULL, '2025-11-02 10:36:53', NULL, NULL, 'pending', 0, NULL, NULL),
+(46, 28, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 27, 1, NULL, '2025-11-02 10:36:53', NULL, NULL, 'pending', 0, NULL, NULL),
+(47, 28, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 28, 1, NULL, '2025-11-02 10:39:20', NULL, NULL, 'pending', 0, NULL, NULL),
+(48, 28, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 28, 1, NULL, '2025-11-02 10:39:20', NULL, NULL, 'pending', 0, NULL, NULL),
+(49, 28, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 28, 1, NULL, '2025-11-02 10:41:11', NULL, NULL, 'pending', 0, NULL, NULL),
+(50, 28, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 28, 1, NULL, '2025-11-02 10:41:11', NULL, NULL, 'pending', 0, NULL, NULL),
+(51, 26, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 29, 1, NULL, '2025-11-02 10:45:05', NULL, NULL, 'pending', 0, NULL, NULL),
+(52, 26, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 29, 1, NULL, '2025-11-02 10:45:05', NULL, NULL, 'pending', 0, NULL, NULL),
+(53, 26, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 29, 1, NULL, '2025-11-02 10:45:21', NULL, NULL, 'pending', 0, NULL, NULL),
+(54, 26, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 29, 1, NULL, '2025-11-02 10:45:21', NULL, NULL, 'pending', 0, NULL, NULL),
+(55, 25, 'identity', 'Kimlik Belgesi', 'Pasaport veya nüfus cüzdanı fotokopisi', 'company_application', 30, 1, NULL, '2025-11-02 10:53:36', NULL, NULL, 'pending', 0, NULL, NULL),
+(56, 25, 'residence', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company_application', 30, 1, NULL, '2025-11-02 10:53:36', NULL, NULL, 'pending', 0, NULL, NULL),
+(57, 25, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'company', 30, 1, NULL, '2025-11-02 10:53:51', NULL, NULL, 'pending', 0, NULL, NULL),
+(58, 25, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'company', 30, 1, NULL, '2025-11-02 10:53:51', NULL, NULL, 'pending', 0, NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `required_document_types`
+--
+
+CREATE TABLE `required_document_types` (
+  `id` int(11) NOT NULL,
+  `document_type` varchar(100) NOT NULL,
+  `document_name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `delivery_hint` varchar(255) DEFAULT NULL,
+  `is_required` tinyint(1) DEFAULT 1,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `required_document_types`
+--
+
+INSERT INTO `required_document_types` (`id`, `document_type`, `document_name`, `description`, `delivery_hint`, `is_required`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'kimlik_pasaport', 'Kimlik / Pasaport', 'Kimlik belgesi veya pasaport fotokopisi', 'PDF veya yüksek çözünürlüklü görsel', 1, 1, '2025-10-31 15:53:30', '2025-10-31 15:53:30'),
+(2, 'ikametgah', 'İkametgah Belgesi', 'Son 3 ay içinde alınmış ikametgah belgesi', 'PDF veya e-Devlet çıktısı', 1, 1, '2025-10-31 15:53:30', '2025-10-31 15:53:30');
 
 -- --------------------------------------------------------
 
@@ -1137,8 +1685,43 @@ INSERT INTO `site_statistics` (`id`, `metric_key`, `metric_value`, `metric_type`
 (37012, 'daily_visitors', '54', 'daily', '2025-10-24', '2025-10-24 00:36:30'),
 (37119, 'total_visitors', '113', 'total', '2025-10-25', '2025-10-25 00:01:57'),
 (37120, 'daily_visitors', '113', 'daily', '2025-10-25', '2025-10-25 00:01:57'),
-(37345, 'total_visitors', '39', 'total', '2025-10-26', '2025-10-26 00:18:52'),
-(37346, 'daily_visitors', '39', 'daily', '2025-10-26', '2025-10-26 00:18:52');
+(37345, 'total_visitors', '57', 'total', '2025-10-26', '2025-10-26 00:18:52'),
+(37346, 'daily_visitors', '57', 'daily', '2025-10-26', '2025-10-26 00:18:52'),
+(37459, 'total_visitors', '9', 'total', '2025-10-28', '2025-10-28 13:49:30'),
+(37460, 'daily_visitors', '9', 'daily', '2025-10-28', '2025-10-28 13:49:30'),
+(37477, 'total_visitors', '1', 'total', '2025-10-29', '2025-10-29 14:52:17'),
+(37478, 'daily_visitors', '1', 'daily', '2025-10-29', '2025-10-29 14:52:17'),
+(37479, 'total_visitors', '1', 'total', '2025-10-31', '2025-10-31 14:21:25'),
+(37480, 'daily_visitors', '1', 'daily', '2025-10-31', '2025-10-31 14:21:25');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `states`
+--
+
+CREATE TABLE `states` (
+  `id` int(11) NOT NULL,
+  `state_code` varchar(10) NOT NULL,
+  `state_name` varchar(100) NOT NULL,
+  `country_code` varchar(3) DEFAULT 'US',
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `is_featured` tinyint(1) DEFAULT 0,
+  `setup_fee` decimal(10,2) DEFAULT 0.00,
+  `annual_fee` decimal(10,2) DEFAULT 0.00
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `states`
+--
+
+INSERT INTO `states` (`id`, `state_code`, `state_name`, `country_code`, `is_active`, `created_at`, `is_featured`, `setup_fee`, `annual_fee`) VALUES
+(1, 'DE', 'Delaware', 'US', 1, '2025-10-26 15:26:50', 1, 150.00, 125.00),
+(2, 'NV', 'Nevada', 'US', 1, '2025-10-26 15:26:50', 0, 0.00, 0.00),
+(3, 'WY', 'Wyoming', 'US', 1, '2025-10-26 15:26:50', 1, 100.00, 99.00),
+(4, 'FL', 'Florida', 'US', 1, '2025-10-26 15:26:50', 0, 175.00, 138.75),
+(5, 'TX', 'Texas', 'US', 1, '2025-10-26 15:26:50', 0, 0.00, 0.00);
 
 -- --------------------------------------------------------
 
@@ -1253,6 +1836,67 @@ INSERT INTO `trademark_applications` (`id`, `user_id`, `company_id`, `trademark_
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `transactions`
+--
+
+CREATE TABLE `transactions` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `company_id` int(11) DEFAULT NULL,
+  `company_type` enum('company','application') DEFAULT NULL,
+  `package_id` int(11) DEFAULT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `currency` varchar(3) DEFAULT 'USD',
+  `payment_method` varchar(50) DEFAULT NULL,
+  `status` varchar(50) DEFAULT 'pending',
+  `payment_details` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `transactions`
+--
+
+INSERT INTO `transactions` (`id`, `user_id`, `company_id`, `company_type`, `package_id`, `amount`, `currency`, `payment_method`, `status`, `payment_details`, `created_at`) VALUES
+(1, 24, NULL, NULL, 4, 298.99, 'USD', 'pending', 'pending', NULL, '2025-10-30 10:16:22'),
+(2, 24, NULL, NULL, 4, 298.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/69033b020cf96_1761819394.pdf\",\"created_at\":\"2025-10-30 11:16:34\",\"application_id\":\"19\"}', '2025-10-30 10:16:34'),
+(3, 24, NULL, NULL, 4, 298.99, 'USD', 'pending', 'pending', NULL, '2025-10-30 11:16:33'),
+(4, 24, NULL, NULL, 4, 298.99, 'USD', 'pending', 'pending', NULL, '2025-10-30 12:12:17'),
+(5, 24, NULL, NULL, 4, 298.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/69035631d3381_1761826353.pdf\",\"created_at\":\"2025-10-30 13:12:33\",\"application_id\":\"21\"}', '2025-10-30 12:12:33'),
+(6, 24, NULL, NULL, 4, 298.99, 'USD', 'pending', 'pending', NULL, '2025-10-30 12:42:34'),
+(7, 25, NULL, NULL, 4, 397.99, 'USD', 'pending', 'pending', NULL, '2025-10-31 16:12:10'),
+(8, 25, NULL, NULL, 4, 397.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6904dfe4964a3_1761927140.pdf\",\"created_at\":\"2025-10-31 17:12:20\",\"application_id\":\"23\"}', '2025-10-31 16:12:20'),
+(9, 25, NULL, NULL, 4, 397.99, 'USD', 'pending', 'pending', NULL, '2025-10-31 16:18:24'),
+(10, 25, NULL, NULL, 4, 397.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6904e15e36987_1761927518.pdf\",\"created_at\":\"2025-10-31 17:18:38\",\"application_id\":\"24\"}', '2025-10-31 16:18:38'),
+(11, 26, NULL, NULL, 4, 348.99, 'USD', 'pending', 'pending', NULL, '2025-11-01 23:01:22'),
+(12, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906914ce96df_1762038092.pdf\",\"created_at\":\"2025-11-02 00:01:32\",\"application_id\":\"25\"}', '2025-11-01 23:01:32'),
+(13, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906915106e2b_1762038097.pdf\",\"created_at\":\"2025-11-02 00:01:37\",\"application_id\":\"25\"}', '2025-11-01 23:01:37'),
+(14, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/69069151e001f_1762038097.pdf\",\"created_at\":\"2025-11-02 00:01:37\",\"application_id\":\"25\"}', '2025-11-01 23:01:37'),
+(15, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/690691522c6ca_1762038098.pdf\",\"created_at\":\"2025-11-02 00:01:38\",\"application_id\":\"25\"}', '2025-11-01 23:01:38'),
+(16, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906915265397_1762038098.pdf\",\"created_at\":\"2025-11-02 00:01:38\",\"application_id\":\"25\"}', '2025-11-01 23:01:38'),
+(17, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/69069152966cb_1762038098.pdf\",\"created_at\":\"2025-11-02 00:01:38\",\"application_id\":\"25\"}', '2025-11-01 23:01:38'),
+(18, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/690691554e948_1762038101.pdf\",\"created_at\":\"2025-11-02 00:01:41\",\"application_id\":\"25\"}', '2025-11-01 23:01:41'),
+(19, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906915672575_1762038102.pdf\",\"created_at\":\"2025-11-02 00:01:42\",\"application_id\":\"25\"}', '2025-11-01 23:01:42'),
+(20, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906916251511_1762038114.pdf\",\"created_at\":\"2025-11-02 00:01:54\",\"application_id\":\"25\"}', '2025-11-01 23:01:54'),
+(21, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906918cb8a9f_1762038156.pdf\",\"created_at\":\"2025-11-02 00:02:36\",\"application_id\":\"25\"}', '2025-11-01 23:02:36'),
+(22, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906925fcff46_1762038367.pdf\",\"created_at\":\"2025-11-02 00:06:07\",\"application_id\":\"25\"}', '2025-11-01 23:06:07'),
+(23, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906930de8422_1762038541.jpg\",\"created_at\":\"2025-11-02 00:09:01\",\"application_id\":\"25\"}', '2025-11-01 23:09:01'),
+(24, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906942924524_1762038825.jpg\",\"created_at\":\"2025-11-02 00:13:45\",\"application_id\":\"25\"}', '2025-11-01 23:13:45'),
+(25, 26, NULL, NULL, 4, 348.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/690694bf9cf68_1762038975.png\",\"created_at\":\"2025-11-02 00:16:15\",\"application_id\":\"25\"}', '2025-11-01 23:16:15'),
+(26, 26, NULL, NULL, 4, 397.99, 'USD', 'pending', 'pending', NULL, '2025-11-02 01:09:12'),
+(27, 26, NULL, NULL, 4, 397.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6906af3f17ca6_1762045759.png\",\"created_at\":\"2025-11-02 02:09:19\",\"application_id\":\"26\"}', '2025-11-02 01:09:19'),
+(28, 28, NULL, NULL, 4, 397.99, 'USD', 'pending', 'pending', NULL, '2025-11-02 10:36:38'),
+(29, 28, NULL, NULL, 4, 397.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/6907343dbf21d_1762079805.jpg\",\"created_at\":\"2025-11-02 11:36:45\",\"application_id\":\"27\"}', '2025-11-02 10:36:45'),
+(30, 28, NULL, NULL, 4, 547.99, 'USD', 'pending', 'pending', NULL, '2025-11-02 10:39:20'),
+(31, 28, NULL, NULL, 4, 547.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/690734e23f0ba_1762079970.jpg\",\"created_at\":\"2025-11-02 11:39:30\",\"application_id\":\"28\"}', '2025-11-02 10:39:30'),
+(32, 26, NULL, NULL, 4, 596.99, 'USD', 'pending', 'pending', NULL, '2025-11-02 10:45:05'),
+(33, 26, NULL, NULL, 4, 596.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/69073638dbecf_1762080312.jpg\",\"created_at\":\"2025-11-02 11:45:12\",\"application_id\":\"29\"}', '2025-11-02 10:45:12'),
+(34, 25, NULL, NULL, 4, 298.99, 'USD', 'pending', 'pending', NULL, '2025-11-02 10:53:36'),
+(35, 25, 30, 'application', 4, 298.99, 'USD', 'bank_transfer', 'pending', '{\"receipt_path\":\"uploads\\/receipts\\/69073837c1e4b_1762080823.png\",\"created_at\":\"2025-11-02 11:53:43\",\"application_id\":\"30\"}', '2025-11-02 10:53:43');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users`
 --
 
@@ -1291,7 +1935,7 @@ INSERT INTO `users` (`id`, `username`, `email`, `password`, `first_name`, `last_
 (1, '', 'kamil@kakbir.com', '$2y$10$8jXfzNr1zDgJBOTajROnRetyLXtHC8H4xO.CNK8crFIGjseRf2CiK', 'Kamil', 'Demirci', '533 324 45 20', NULL, NULL, NULL, NULL, NULL, 'admin', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-03-08 14:25:49', '2025-07-08 11:26:16', '2025-07-08 11:26:16', 'active'),
 (2, 'kakbir', 'kamil2@kakbir.com', '123', 'Kamil', 'Demirci', '123', NULL, NULL, NULL, NULL, NULL, 'admin', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-03-09 02:07:58', '2025-03-21 11:02:54', NULL, 'active'),
 (9, NULL, 'kamildmrc61@gmail.com', '$2y$10$xdDKuGbPA0i1s6KFJ2ExheHXs9nuBiAvmGJFgWLUQ/LsjKwBhREy6', 'Kamil', 'Demirci', '5333324452', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 0, 'e80da780e8d428ad2b7b404e4a7cd30c2e84cc73f295ae4f823653b58843c43d', NULL, NULL, NULL, NULL, '2025-03-10 14:02:29', '2025-03-10 14:02:29', NULL, 'inactive'),
-(10, NULL, 'kayaertugrulonline@gmail.com', '$2y$10$S2.PRD0td8ZxxQ9PD6ZCO.NGCzAQ5KgmAeeI0yepgrdD0lErUCppC', 'ERTUGRUL', 'KAYA', '533 130 90 90', NULL, NULL, NULL, NULL, NULL, 'admin', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-03-10 18:00:56', '2025-10-25 20:06:54', '2025-10-25 20:06:54', 'active'),
+(10, NULL, 'kayaertugrulonline@gmail.com', '$2y$10$S2.PRD0td8ZxxQ9PD6ZCO.NGCzAQ5KgmAeeI0yepgrdD0lErUCppC', 'ERTUGRUL', 'KAYA', '533 130 90 90', NULL, NULL, NULL, NULL, NULL, 'admin', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-03-10 18:00:56', '2025-10-26 11:43:24', '2025-10-26 11:43:24', 'active'),
 (11, 'admin', 'admin@turancom.com', '$2y$10$3N9.1FXN/zZaBS/y07BeG.iGRFaTpKRfFFvQO5TB5Pjzb1dpq8n6a', 'Admin', 'Kullanıcı', '5551234567', NULL, NULL, NULL, NULL, NULL, 'admin', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-03-21 11:17:21', '2025-03-21 11:17:33', NULL, 'active'),
 (12, NULL, 'elontillctr@gmail.com', '$2y$10$jYSNa6fAXjxcPjTZuKh9xOwynnWWvfF7zWbDnf6.wf1Kh.B1Xw7p.', 'VEDA', 'KAYA', '532 629 00 23', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, '0fa5d9fae92e0d8f801c1d0e34620e8b77e50b5ab9b48230a488c9afe07de57f', NULL, NULL, NULL, NULL, '2025-03-21 11:24:23', '2025-03-21 11:54:17', '2025-03-21 11:54:17', 'active'),
 (13, NULL, 'abdullahsalik1153@gmail.com', '$2y$10$8zRViLSs5u.ZX/w4K3n7U.B3K.KaTd9Q2OWp8ECkDTQpYZa.3uqiu', 'Abdullah', 'Salik', '551 050 13 03', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, '8750887e20f46d0a444ca7f6eeb7e09a0f6d1a32c1d46c1065e54f175a434552', NULL, NULL, NULL, NULL, '2025-03-25 19:26:42', '2025-03-25 19:26:42', NULL, 'active'),
@@ -1302,7 +1946,14 @@ INSERT INTO `users` (`id`, `username`, `email`, `password`, `first_name`, `last_
 (18, NULL, 'vedazon@gmail.com', '$2y$10$p.Aj5Es5WavYzCqrpEMSPOg8dJPA08O8L9gr7evPmprgK1h7Vo/V2', 'ERKA', 'DENEME', '555 555 55 55', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, '783eec31eaaf12308565a2b200b50827b746cb27051621b96a61b2c442ee4223', NULL, NULL, NULL, NULL, '2025-04-08 20:35:09', '2025-04-08 20:50:22', NULL, 'suspended'),
 (19, 'Arifbayi', 'nuranamazon@gmail.com', '$2y$10$h4ULyyI0g/qqI8NkFYAHauaEz4izphF2p60qlEE/6.Y91AzFdttou', 'Arif', 'KAYA', NULL, NULL, NULL, NULL, NULL, NULL, 'dealer', NULL, 1, NULL, NULL, NULL, NULL, 10, '2025-04-10 12:01:48', '2025-04-10 12:04:54', '2025-04-10 12:04:54', 'active'),
 (20, NULL, 'kamil3@kakbir.com', '$2y$10$/oRODKvVJrc.CWqYzgt.VuPbx8ly8qTtrqVxj18mREKbxxHCvPLb6', 'Kamil', 'Demirci', '+90 545 389 1 2', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, '47bda6f1c646b34625c47e5e4592f4e2921f9a935d0173cb0dd9efffc34df0dd', NULL, NULL, NULL, NULL, '2025-04-16 18:58:39', '2025-04-16 22:18:15', '2025-04-16 22:18:15', 'active'),
-(21, NULL, 'test@gmail.com', '$2y$10$Q80Z2GOItO/o4eKIjjKGIuRPOSohcuJKmbv4j8urL0du6uanG7qJa', 'Test', 'Test', '+90 545 454 5 45', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, 'eaef3ef10282aa1a90f08c9b2a14008832f293d91875769608611467c71eda74', NULL, NULL, NULL, NULL, '2025-05-09 21:19:59', '2025-05-09 21:20:10', '2025-05-09 21:20:10', 'active');
+(21, NULL, 'test@gmail.com', '$2y$10$Q80Z2GOItO/o4eKIjjKGIuRPOSohcuJKmbv4j8urL0du6uanG7qJa', 'Test', 'Test', '+90 545 454 5 45', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, 'eaef3ef10282aa1a90f08c9b2a14008832f293d91875769608611467c71eda74', NULL, NULL, NULL, NULL, '2025-05-09 21:19:59', '2025-05-09 21:20:10', '2025-05-09 21:20:10', 'active'),
+(22, NULL, 'omida@gmail.com', '$2y$10$FmMesCsONaYn/GiihQAsfu4RM5NtDb9RtPoYYCf4PrSZpIZjkn0ji', 'Abdullah', 'Salik', '+905510501303', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-10-26 15:20:34', '2025-10-26 15:20:34', NULL, 'active'),
+(23, NULL, 'test@test.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Test', 'User', NULL, NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-10-26 15:27:00', '2025-10-26 15:27:00', NULL, 'active'),
+(24, NULL, 'abdullah@gmail.com', '$2y$10$Q5ey1/DCEkSqUtx1lUYsxeInqrim3NttjRnyT4BZwrva7uwOI1Uju', 'Abdullah', 'Salik', '+905510501303', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-10-28 13:51:09', '2025-10-28 13:51:09', NULL, 'active'),
+(25, NULL, 'adminapo@gmail.com', '$2y$10$3mcucOBgUzrd6TxiWSCjEOlJ58i1QKf/WBSiYz5ntWm15M5zhx4kG', 'Admin', 'Apo', '+905510501303', NULL, NULL, NULL, NULL, NULL, 'admin', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-10-31 15:29:52', '2025-11-02 19:01:44', '2025-11-02 22:01:44', 'active'),
+(26, NULL, 'omid@gmail.com', '$2y$10$CAOYJhGici/DKaX.vdzqXeezKtfPve4uJJ/DBMzGuRswNT0MzdkZW', 'omid', 'muradi', '+905510501303', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-11-01 22:59:45', '2025-11-01 22:59:45', NULL, 'active'),
+(27, NULL, 'nigga@gmail.com', '$2y$10$S9GRtFfkQ2MlhNeN3A09geTGMvU.85gWg0F1bWW/RIdjYRDXFaWQ.', 'AbdulSelam', 'Nigga', '+905510501303', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-11-02 10:31:35', '2025-11-02 10:31:35', NULL, 'active'),
+(28, NULL, 'qadri8846@gmail.com', '$2y$10$a7iO1u0UERi4zmJCCYtmzeCabSfnlIu/VTCXlJpDsSklPArSIxLPW', 'Salik', 'Salik ', '+905510501303', NULL, NULL, NULL, NULL, NULL, 'customer', NULL, 1, NULL, NULL, NULL, NULL, NULL, '2025-11-02 10:34:55', '2025-11-02 10:34:55', NULL, 'active');
 
 -- --------------------------------------------------------
 
@@ -20128,7 +20779,73 @@ INSERT INTO `user_activity_log` (`id`, `user_id`, `activity_type`, `page_url`, `
 (18708, NULL, 'page_view', '/made_in_turan.php', '2a00:1d34:a462:b000:843a:aaad:2b1a:6091', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-26 09:12:12'),
 (18709, NULL, 'page_view', '/fiyatlar.php', '2a00:1d34:a462:b000:843a:aaad:2b1a:6091', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-26 09:12:18'),
 (18710, NULL, 'page_view', '/blog-post.php?slug=matrah-ve-vergi-artirimi-nedir-nasil-yapilir', '47.128.121.184', 'Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; TikTokSpider; ttspider-feedback@tiktok.com)', NULL, '2025-10-26 09:19:18'),
-(18711, NULL, 'page_view', '/blog.php?tag=finans', '51.68.247.195', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 09:19:32');
+(18711, NULL, 'page_view', '/blog.php?tag=finans', '51.68.247.195', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 09:19:32'),
+(18712, NULL, 'page_view', '/blog.php?tag=uluslararasi-ticaret', '198.244.226.11', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 10:10:26'),
+(18713, NULL, 'page_view', '/', '180.153.236.104', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0; 360Spider', NULL, '2025-10-26 10:32:23'),
+(18714, NULL, 'page_view', '/', '180.153.236.13', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0; 360Spider', NULL, '2025-10-26 10:32:24'),
+(18715, NULL, 'page_view', '/index.php', '180.153.236.100', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0; 360Spider', NULL, '2025-10-26 10:32:32'),
+(18716, NULL, 'page_view', '/', '180.153.236.54', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0; 360Spider', NULL, '2025-10-26 10:39:48'),
+(18717, NULL, 'page_view', '/', '180.153.236.208', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0; 360Spider', NULL, '2025-10-26 10:45:44'),
+(18718, NULL, 'page_view', '/blog.php?tag=yatirim', '51.195.183.234', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 11:08:29'),
+(18719, NULL, 'page_view', '/dubai.php', '40.77.167.151', 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36', NULL, '2025-10-26 11:26:07'),
+(18720, NULL, 'page_view', '/', '2a00:1d34:a462:b000:7885:400b:cd5c:cbd4', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-26 11:43:27'),
+(18721, NULL, 'page_view', '/blog-post.php?slug=amerikada-uzaktan-banka-hesaplari', '198.244.226.18', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 11:44:26'),
+(18722, NULL, 'page_view', '/', '2a02:4780:2c:3::2', 'Go-http-client/2.0', NULL, '2025-10-26 11:48:25');
+INSERT INTO `user_activity_log` (`id`, `user_id`, `activity_type`, `page_url`, `ip_address`, `user_agent`, `additional_data`, `created_at`) VALUES
+(18723, NULL, 'page_view', '/saas.php', '2a03:2880:f806:e::', 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)', NULL, '2025-10-26 11:50:41'),
+(18724, NULL, 'page_view', '/blog-post.php?slug=baska-eyaletteki-bir-sirketi-delaware-e-tasimak', '198.244.226.2', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 12:18:31'),
+(18725, NULL, 'page_view', '/vergi.php', '40.77.167.55', 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36', NULL, '2025-10-26 12:18:32'),
+(18726, NULL, 'page_view', '/blog.php?tag=yatirim', '51.195.183.19', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 12:59:28'),
+(18727, NULL, 'page_view', '/blog.php?tag=uluslararasi-ticaret', '51.195.244.19', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', NULL, '2025-10-26 13:45:03'),
+(18728, NULL, 'page_view', '/e-ticaret.php', '207.46.13.17', 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36', NULL, '2025-10-26 13:46:21'),
+(18729, NULL, 'page_view', '/', '2a00:1d34:a462:b000:f9ef:4c73:c3d5:c315', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-26 15:08:18'),
+(18730, NULL, 'page_view', '/turanecom/', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 13:49:30'),
+(18731, NULL, 'page_view', '/turanecom/abd.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:12'),
+(18732, NULL, 'page_view', '/turanecom/blog.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:21'),
+(18733, NULL, 'page_view', '/turanecom/fiyatlar.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:22'),
+(18734, NULL, 'page_view', '/turanecom/kurumsal.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:23'),
+(18735, NULL, 'page_view', '/turanecom/iletisim.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:24'),
+(18736, NULL, 'page_view', '/turanecom/abd-hizmetler.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:26'),
+(18737, NULL, 'page_view', '/turanecom/banka.php', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 16:47:29'),
+(18738, NULL, 'page_view', '/turanecom/', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-28 19:48:01'),
+(18739, NULL, 'page_view', '/turanecom/', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-29 14:52:17'),
+(18740, NULL, 'page_view', '/turanecom/', '::1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', NULL, '2025-10-31 14:21:25');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `user_documents`
+--
+
+CREATE TABLE `user_documents` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `document_name` varchar(255) NOT NULL,
+  `document_type` varchar(50) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `file_path` varchar(500) DEFAULT NULL,
+  `file_size` int(11) DEFAULT NULL,
+  `mime_type` varchar(100) DEFAULT NULL,
+  `uploaded_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `company_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `user_documents`
+--
+
+INSERT INTO `user_documents` (`id`, `user_id`, `document_name`, `document_type`, `description`, `file_path`, `file_size`, `mime_type`, `uploaded_at`, `company_id`) VALUES
+(1, 24, 'kimlik', 'kimlik_pasaport', '', 'uploads/documents/69033e1650466_1761820182.jpg', 215757, 'image/jpeg', '2025-10-30 10:29:42', NULL),
+(2, 24, 'ikamet gak', 'ikametgah', '', 'uploads/documents/69033e27a1737_1761820199.jpg', 215757, 'image/jpeg', '2025-10-30 10:29:59', NULL),
+(3, 24, 'Fatura', 'diger', 'Fatura', 'uploads/documents/690341f38d5ff_1761821171.jpg', 256942, 'image/jpeg', '2025-10-30 10:46:11', NULL),
+(4, 24, 'Fatura', 'diger', 'Fatura', 'uploads/documents/690341f7d5df3_1761821175.jpg', 256942, 'image/jpeg', '2025-10-30 10:46:15', NULL),
+(5, 24, 'Fatura', 'diger', 'Fatura', 'uploads/documents/690341fc733e3_1761821180.jpg', 256942, 'image/jpeg', '2025-10-30 10:46:20', NULL),
+(6, 24, 'Fatura', 'diger', 'Fatura', 'uploads/documents/690342042f8a5_1761821188.jpg', 256942, 'image/jpeg', '2025-10-30 10:46:28', NULL),
+(7, 24, 'Fatura', 'diger', 'Fatura', 'uploads/documents/69034265dfba7_1761821285.jpg', 256942, 'image/jpeg', '2025-10-30 10:48:05', NULL),
+(8, 25, 'kimlik', 'kimlik_pasaport', 'TC kiml\'k', 'uploads/documents/6904e0510dfd7_1761927249.jpg', 2798226, 'image/jpeg', '2025-10-31 16:14:09', 23),
+(9, 25, 'kimlik', 'kimlik_pasaport', '', 'uploads/documents/690690a71702c_1762037927.jpg', 2176378, 'image/jpeg', '2025-11-01 22:58:47', 24),
+(10, 26, 'kimlik', 'kimlik_pasaport', '', 'uploads/documents/69069a25b57b7_1762040357.jpg', 2176378, 'image/jpeg', '2025-11-01 23:39:17', 25),
+(11, 26, 'şirket belgelsi ', 'diger', 'şirket belgelsi ', 'uploads/documents/69073138574b1_1762079032.jpg', 1051073, 'image/jpeg', '2025-11-02 10:23:52', 25);
 
 -- --------------------------------------------------------
 
@@ -20156,6 +20873,19 @@ INSERT INTO `user_tokens` (`id`, `user_id`, `selector`, `token`, `expires`, `cre
 --
 -- Indexes for dumped tables
 --
+
+--
+-- Indexes for table `application_logs`
+--
+ALTER TABLE `application_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `application_id` (`application_id`);
+
+--
+-- Indexes for table `bank_accounts`
+--
+ALTER TABLE `bank_accounts`
+  ADD PRIMARY KEY (`id`);
 
 --
 -- Indexes for table `banner_slides`
@@ -20200,11 +20930,23 @@ ALTER TABLE `blog_tags`
   ADD UNIQUE KEY `tag_slug` (`tag_slug`);
 
 --
+-- Indexes for table `companies`
+--
+ALTER TABLE `companies`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indexes for table `company_addresses`
 --
 ALTER TABLE `company_addresses`
   ADD PRIMARY KEY (`id`),
   ADD KEY `registration_id` (`registration_id`);
+
+--
+-- Indexes for table `company_applications`
+--
+ALTER TABLE `company_applications`
+  ADD PRIMARY KEY (`id`);
 
 --
 -- Indexes for table `company_details`
@@ -20261,11 +21003,44 @@ ALTER TABLE `company_status`
   ADD KEY `assigned_to` (`assigned_to`);
 
 --
+-- Indexes for table `countries`
+--
+ALTER TABLE `countries`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `code` (`code`);
+
+--
+-- Indexes for table `discount_codes`
+--
+ALTER TABLE `discount_codes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `code` (`code`);
+
+--
 -- Indexes for table `extra_services`
 --
 ALTER TABLE `extra_services`
   ADD PRIMARY KEY (`id`),
   ADD KEY `company_id` (`company_id`);
+
+--
+-- Indexes for table `packages`
+--
+ALTER TABLE `packages`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `package_documents`
+--
+ALTER TABLE `package_documents`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `package_process_logs`
+--
+ALTER TABLE `package_process_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `purchased_package_id` (`purchased_package_id`);
 
 --
 -- Indexes for table `pages`
@@ -20295,6 +21070,12 @@ ALTER TABLE `popups`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `purchased_packages`
+--
+ALTER TABLE `purchased_packages`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indexes for table `referrals`
 --
 ALTER TABLE `referrals`
@@ -20309,6 +21090,19 @@ ALTER TABLE `referral_codes`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `code` (`code`),
   ADD UNIQUE KEY `user_id` (`user_id`);
+
+--
+-- Indexes for table `requested_documents`
+--
+ALTER TABLE `requested_documents`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`);
+
+--
+-- Indexes for table `required_document_types`
+--
+ALTER TABLE `required_document_types`
+  ADD PRIMARY KEY (`id`);
 
 --
 -- Indexes for table `services_pricing`
@@ -20336,6 +21130,13 @@ ALTER TABLE `site_settings`
 ALTER TABLE `site_statistics`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `unique_metric` (`metric_key`,`date`,`metric_type`);
+
+--
+-- Indexes for table `states`
+--
+ALTER TABLE `states`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `state_code` (`state_code`);
 
 --
 -- Indexes for table `support_attachments`
@@ -20371,6 +21172,13 @@ ALTER TABLE `trademark_applications`
   ADD KEY `company_id` (`company_id`);
 
 --
+-- Indexes for table `transactions`
+--
+ALTER TABLE `transactions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`);
+
+--
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
@@ -20388,6 +21196,13 @@ ALTER TABLE `user_activity_log`
   ADD KEY `user_id` (`user_id`);
 
 --
+-- Indexes for table `user_documents`
+--
+ALTER TABLE `user_documents`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`);
+
+--
 -- Indexes for table `user_tokens`
 --
 ALTER TABLE `user_tokens`
@@ -20397,6 +21212,18 @@ ALTER TABLE `user_tokens`
 --
 -- AUTO_INCREMENT for dumped tables
 --
+
+--
+-- AUTO_INCREMENT for table `application_logs`
+--
+ALTER TABLE `application_logs`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+
+--
+-- AUTO_INCREMENT for table `bank_accounts`
+--
+ALTER TABLE `bank_accounts`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `banner_slides`
@@ -20429,10 +21256,22 @@ ALTER TABLE `blog_tags`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
+-- AUTO_INCREMENT for table `companies`
+--
+ALTER TABLE `companies`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `company_addresses`
 --
 ALTER TABLE `company_addresses`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `company_applications`
+--
+ALTER TABLE `company_applications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=31;
 
 --
 -- AUTO_INCREMENT for table `company_details`
@@ -20477,10 +21316,40 @@ ALTER TABLE `company_status`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
+-- AUTO_INCREMENT for table `countries`
+--
+ALTER TABLE `countries`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `discount_codes`
+--
+ALTER TABLE `discount_codes`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
+
+--
 -- AUTO_INCREMENT for table `extra_services`
 --
 ALTER TABLE `extra_services`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `packages`
+--
+ALTER TABLE `packages`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+
+--
+-- AUTO_INCREMENT for table `package_documents`
+--
+ALTER TABLE `package_documents`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `package_process_logs`
+--
+ALTER TABLE `package_process_logs`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=54;
 
 --
 -- AUTO_INCREMENT for table `pages`
@@ -20507,6 +21376,12 @@ ALTER TABLE `popups`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
+-- AUTO_INCREMENT for table `purchased_packages`
+--
+ALTER TABLE `purchased_packages`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=127;
+
+--
 -- AUTO_INCREMENT for table `referrals`
 --
 ALTER TABLE `referrals`
@@ -20517,6 +21392,18 @@ ALTER TABLE `referrals`
 --
 ALTER TABLE `referral_codes`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `requested_documents`
+--
+ALTER TABLE `requested_documents`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=59;
+
+--
+-- AUTO_INCREMENT for table `required_document_types`
+--
+ALTER TABLE `required_document_types`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `services_pricing`
@@ -20540,7 +21427,13 @@ ALTER TABLE `site_settings`
 -- AUTO_INCREMENT for table `site_statistics`
 --
 ALTER TABLE `site_statistics`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37423;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=37481;
+
+--
+-- AUTO_INCREMENT for table `states`
+--
+ALTER TABLE `states`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `support_attachments`
@@ -20567,16 +21460,28 @@ ALTER TABLE `trademark_applications`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
+-- AUTO_INCREMENT for table `transactions`
+--
+ALTER TABLE `transactions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
+
+--
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
 
 --
 -- AUTO_INCREMENT for table `user_activity_log`
 --
 ALTER TABLE `user_activity_log`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18712;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18741;
+
+--
+-- AUTO_INCREMENT for table `user_documents`
+--
+ALTER TABLE `user_documents`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `user_tokens`
@@ -20587,6 +21492,12 @@ ALTER TABLE `user_tokens`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `application_logs`
+--
+ALTER TABLE `application_logs`
+  ADD CONSTRAINT `application_logs_ibfk_1` FOREIGN KEY (`application_id`) REFERENCES `company_applications` (`id`);
 
 --
 -- Constraints for table `blog_posts`
@@ -20660,6 +21571,12 @@ ALTER TABLE `extra_services`
   ADD CONSTRAINT `extra_services_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `company_registrations` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `package_process_logs`
+--
+ALTER TABLE `package_process_logs`
+  ADD CONSTRAINT `package_process_logs_ibfk_1` FOREIGN KEY (`purchased_package_id`) REFERENCES `purchased_packages` (`id`);
+
+--
 -- Constraints for table `page_sections`
 --
 ALTER TABLE `page_sections`
@@ -20677,6 +21594,12 @@ ALTER TABLE `referrals`
 --
 ALTER TABLE `referral_codes`
   ADD CONSTRAINT `referral_codes_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `requested_documents`
+--
+ALTER TABLE `requested_documents`
+  ADD CONSTRAINT `requested_documents_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `support_attachments`
@@ -20708,6 +21631,12 @@ ALTER TABLE `trademark_applications`
   ADD CONSTRAINT `trademark_applications_ibfk_2` FOREIGN KEY (`company_id`) REFERENCES `company_registrations` (`id`) ON DELETE SET NULL;
 
 --
+-- Constraints for table `transactions`
+--
+ALTER TABLE `transactions`
+  ADD CONSTRAINT `transactions_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+--
 -- Constraints for table `users`
 --
 ALTER TABLE `users`
@@ -20719,6 +21648,12 @@ ALTER TABLE `users`
 --
 ALTER TABLE `user_activity_log`
   ADD CONSTRAINT `user_activity_log_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `user_documents`
+--
+ALTER TABLE `user_documents`
+  ADD CONSTRAINT `user_documents_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `user_tokens`
