@@ -1,0 +1,126 @@
+[07-Mar-2025 02:25:44 Europe/Istanbul] PHP Warning:  include(header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/index.php on line 92
+[07-Mar-2025 02:25:44 Europe/Istanbul] PHP Warning:  include(header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/index.php on line 92
+[07-Mar-2025 02:25:44 Europe/Istanbul] PHP Warning:  include(): Failed opening 'header.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/index.php on line 92
+[07-Mar-2025 02:25:47 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:25:47 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:25:49 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:25:49 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:25:51 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:25:51 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:26:55 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:26:55 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:26:56 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:26:56 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:27:10 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:27:10 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:28:54 Europe/Istanbul] PHP Warning:  require_once(includes/db_connect.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:28:54 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Failed opening required 'includes/db_connect.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php:3
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/blog.php on line 3
+[07-Mar-2025 02:29:07 Europe/Istanbul] PHP Warning:  include(includes/header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:07 Europe/Istanbul] PHP Warning:  include(includes/header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:07 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/header.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:07 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:07 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:07 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/footer.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:17 Europe/Istanbul] PHP Warning:  include(header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:17 Europe/Istanbul] PHP Warning:  include(header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:17 Europe/Istanbul] PHP Warning:  include(): Failed opening 'header.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:17 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:17 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:17 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/footer.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:20 Europe/Istanbul] PHP Warning:  include(header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:20 Europe/Istanbul] PHP Warning:  include(header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:20 Europe/Istanbul] PHP Warning:  include(): Failed opening 'header.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 58
+[07-Mar-2025 02:29:20 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:20 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:20 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/footer.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:25 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:25 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:29:25 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/footer.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog.php on line 146
+[07-Mar-2025 02:47:55 Europe/Istanbul] PHP Warning:  include(includes/header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog-post.php on line 98
+[07-Mar-2025 02:47:55 Europe/Istanbul] PHP Warning:  include(includes/header.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog-post.php on line 98
+[07-Mar-2025 02:47:55 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/header.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog-post.php on line 98
+[07-Mar-2025 02:47:55 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog-post.php on line 255
+[07-Mar-2025 02:47:55 Europe/Istanbul] PHP Warning:  include(includes/footer.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/blog-post.php on line 255
+[07-Mar-2025 02:47:55 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/footer.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/blog-post.php on line 255
+[15-Mar-2025 15:54:21 Europe/Istanbul] PHP Fatal error:  Uncaught mysqli_sql_exception: Access denied for user 'u104259443_turanecom'@'localhost' (using password: YES) in /home/kakbirco/public_html/prepn/includes/db_connect.php:9
+Stack trace:
+#0 /home/kakbirco/public_html/prepn/includes/db_connect.php(9): mysqli->__construct('localhost', 'u104259443_tura...', Object(SensitiveParameterValue), 'u104259443_tura...')
+#1 /home/kakbirco/public_html/prepn/blog.php(3): require_once('/home/kakbirco/...')
+#2 {main}
+  thrown in /home/kakbirco/public_html/prepn/includes/db_connect.php on line 9
+[15-Mar-2025 15:54:30 Europe/Istanbul] PHP Fatal error:  Uncaught mysqli_sql_exception: Access denied for user 'u104259443_turanecom'@'localhost' (using password: YES) in /home/kakbirco/public_html/prepn/includes/db_connect.php:9
+Stack trace:
+#0 /home/kakbirco/public_html/prepn/includes/db_connect.php(9): mysqli->__construct('localhost', 'u104259443_tura...', Object(SensitiveParameterValue), 'u104259443_tura...')
+#1 /home/kakbirco/public_html/prepn/blog.php(3): require_once('/home/kakbirco/...')
+#2 {main}
+  thrown in /home/kakbirco/public_html/prepn/includes/db_connect.php on line 9
+[15-Mar-2025 15:54:30 Europe/Istanbul] PHP Fatal error:  Uncaught mysqli_sql_exception: Access denied for user 'u104259443_turanecom'@'localhost' (using password: YES) in /home/kakbirco/public_html/prepn/includes/db_connect.php:9
+Stack trace:
+#0 /home/kakbirco/public_html/prepn/includes/db_connect.php(9): mysqli->__construct('localhost', 'u104259443_tura...', Object(SensitiveParameterValue), 'u104259443_tura...')
+#1 /home/kakbirco/public_html/prepn/blog.php(3): require_once('/home/kakbirco/...')
+#2 {main}
+  thrown in /home/kakbirco/public_html/prepn/includes/db_connect.php on line 9
+[15-Mar-2025 16:13:09 Europe/Istanbul] PHP Fatal error:  Uncaught mysqli_sql_exception: Access denied for user 'u104259443_turanecom'@'localhost' (using password: YES) in /home/kakbirco/public_html/prepn/includes/db_connect.php:9
+Stack trace:
+#0 /home/kakbirco/public_html/prepn/includes/db_connect.php(9): mysqli->__construct('localhost', 'u104259443_tura...', Object(SensitiveParameterValue), 'u104259443_tura...')
+#1 /home/kakbirco/public_html/prepn/blog-post.php(3): require_once('/home/kakbirco/...')
+#2 {main}
+  thrown in /home/kakbirco/public_html/prepn/includes/db_connect.php on line 9
+[19-Mar-2025 09:57:06 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 471
+[19-Mar-2025 09:57:06 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 471
+[19-Mar-2025 09:57:06 Europe/Istanbul] PHP Warning:  include(): Failed opening 'toplanti.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/banka.php on line 471
+[19-Mar-2025 09:57:33 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 09:57:33 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 09:57:33 Europe/Istanbul] PHP Warning:  include(): Failed opening 'toplanti.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 09:58:32 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 09:58:32 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 09:58:32 Europe/Istanbul] PHP Warning:  include(): Failed opening 'toplanti.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 10:05:42 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 10:05:42 Europe/Istanbul] PHP Warning:  include(toplanti.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/banka.php on line 465
+[19-Mar-2025 10:05:42 Europe/Istanbul] PHP Warning:  include(): Failed opening 'toplanti.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/banka.php on line 465
+[07-Apr-2025 14:54:37 Europe/Istanbul] PHP Fatal error:  Uncaught mysqli_sql_exception: Unknown column 'category' in 'where clause' in /home/kakbirco/public_html/prepn/fiyatlar.php:349
+Stack trace:
+#0 /home/kakbirco/public_html/prepn/fiyatlar.php(349): mysqli->prepare('SELECT * FROM s...')
+#1 /home/kakbirco/public_html/prepn/fiyatlar.php(361): getServicesByCategory()
+#2 {main}
+  thrown in /home/kakbirco/public_html/prepn/fiyatlar.php on line 349
+[07-Apr-2025 14:54:38 Europe/Istanbul] PHP Fatal error:  Uncaught mysqli_sql_exception: Unknown column 'category' in 'where clause' in /home/kakbirco/public_html/prepn/fiyatlar.php:349
+Stack trace:
+#0 /home/kakbirco/public_html/prepn/fiyatlar.php(349): mysqli->prepare('SELECT * FROM s...')
+#1 /home/kakbirco/public_html/prepn/fiyatlar.php(361): getServicesByCategory()
+#2 {main}
+  thrown in /home/kakbirco/public_html/prepn/fiyatlar.php on line 349
+[14-Apr-2025 17:17:49 Europe/Istanbul] PHP Warning:  Undefined variable $conn in /home/kakbirco/public_html/prepn/index.php on line 249
+[14-Apr-2025 17:17:49 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in /home/kakbirco/public_html/prepn/index.php:249
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/index.php on line 249
+[14-Apr-2025 17:18:15 Europe/Istanbul] PHP Warning:  include(includes/db_connect.php.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/index.php on line 239
+[14-Apr-2025 17:18:15 Europe/Istanbul] PHP Warning:  include(includes/db_connect.php.php): Failed to open stream: No such file or directory in /home/kakbirco/public_html/prepn/index.php on line 239
+[14-Apr-2025 17:18:15 Europe/Istanbul] PHP Warning:  include(): Failed opening 'includes/db_connect.php.php' for inclusion (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/kakbirco/public_html/prepn/index.php on line 239
+[14-Apr-2025 17:18:15 Europe/Istanbul] PHP Warning:  Undefined variable $conn in /home/kakbirco/public_html/prepn/index.php on line 250
+[14-Apr-2025 17:18:15 Europe/Istanbul] PHP Fatal error:  Uncaught Error: Call to a member function query() on null in /home/kakbirco/public_html/prepn/index.php:250
+Stack trace:
+#0 {main}
+  thrown in /home/kakbirco/public_html/prepn/index.php on line 250

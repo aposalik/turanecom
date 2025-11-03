@@ -1,0 +1,38 @@
+<?php
+session_start();
+
+
+require_once '../../includes/db_config.php';
+
+$application_id = $_POST['application_id'] ?? 0;
+$new_status = $_POST['status'] ?? '';
+$note = $_POST['note'] ?? '';
+$admin_id = $_SESSION['user_id'];
+
+try {
+    // Mevcut durumu al
+    $stmt = $pdo->prepare("SELECT status FROM company_applications WHERE id = ?");
+    $stmt->execute([$application_id]);
+    $old_status = $stmt->fetchColumn();
+    
+    // Durumu güncelle
+    $stmt = $pdo->prepare("UPDATE company_applications SET status = ? WHERE id = ?");
+    $stmt->execute([$new_status, $application_id]);
+    
+    // Log ekle
+    $stmt = $pdo->prepare("
+        INSERT INTO application_logs (application_id, admin_id, action_type, action_details, old_status, new_status)
+        VALUES (?, ?, 'status_change', ?, ?, ?)
+    ");
+    $stmt->execute([
+        $application_id,
+        $admin_id,
+        "Durum güncellendi: $old_status -> $new_status. $note",
+        $old_status,
+        $new_status
+    ]);
+    
+    echo json_encode(['success' => true]);
+} catch (Exception $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+}
