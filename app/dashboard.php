@@ -354,7 +354,7 @@ $pageTitle = "Dashboard";
                                     
                                     $status_info = [
                                         'draft' => ['icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z', 'text' => 'Taslak', 'color' => 'gray'],
-                                        'pending_payment' => ['icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'text' => $has_receipt ? 'Onay Bekliyor' : 'Ödeme Bekleniyor', 'color' => $has_receipt ? 'blue' : 'yellow'],
+                                        'pending_payment' => ['icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'text' => 'Ödeme Bekleniyor', 'color' => 'yellow'],
                                         'paid' => ['icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', 'text' => 'Ödeme Alındı', 'color' => 'green'],
                                         'completed' => ['icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', 'text' => 'Tamamlandı', 'color' => 'green'],
                                         'processing' => ['icon' => 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15', 'text' => 'İşlemde', 'color' => 'blue'],
@@ -368,11 +368,7 @@ $pageTitle = "Dashboard";
                                         <span class="text-white font-medium"><?= $current_status['text'] ?></span>
                                     </div>
                                     
-                                    <?php if ($active_application['payment_status'] === 'completed'): ?>
-                                    <div class="px-4 py-2 bg-green-500/20 backdrop-blur-sm rounded-lg text-green-100 font-medium">
-                                        ✓ Ödeme Onaylandı
-                                    </div>
-                                    <?php endif; ?>
+
                                 </div>
                                 
                                 <div class="flex space-x-3">

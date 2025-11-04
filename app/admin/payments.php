@@ -1,6 +1,11 @@
 <?php
 session_start();
 
+if (!isset($_SESSION['admin_id']) || $_SESSION['user_role'] !== 'admin') {
+    header('Location: ../index.php');
+    exit;
+}
+
 require_once '../includes/db_config.php';
 
 // Filtreleme parametreleri
@@ -17,19 +22,26 @@ $count_sql = "SELECT COUNT(*) FROM transactions t
               JOIN users u ON t.user_id = u.id 
               WHERE 1=1";
 
-$params = [];
+$count_params = [];
 
 if ($status_filter !== 'all') {
     $count_sql .= " AND t.status = ?";
-    $params[] = $status_filter;
+    $count_params[] = $status_filter;
 }
 
 if ($search) {
     $count_sql .= " AND (u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)";
-    $params[] = "%$search%";
-    $params[] = "%$search%";
-    $params[] = "%$search%";
+    $count_params[] = "%$search%";
+    $count_params[] = "%$search%";
+    $count_params[] = "%$search%";
 }
+
+$count_stmt = $pdo->prepare($count_sql);
+$count_stmt->execute($count_params);
+$total_records = $count_stmt->fetchColumn();
+$total_pages = ceil($total_records / $limit);
+
+$params = [];
 
 // Ana sorgu
 $sql = "SELECT t.*, u.first_name, u.last_name, u.email, p.name as package_name,

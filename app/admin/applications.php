@@ -1,5 +1,11 @@
 <?php
 session_start();
+
+if (!isset($_SESSION['admin_id']) || $_SESSION['user_role'] !== 'admin') {
+    header('Location: ../index.php');
+    exit;
+}
+
 require_once '../includes/db_config.php';
 
 // Filtreleme parametreleri

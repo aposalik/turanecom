@@ -11,9 +11,30 @@ if (!isset($_SESSION['user_id'])) {
 // Kullanıcı rolüne göre erişim kontrolü
 $allowedRoles = ['admin', 'manager', 'dealer'];
 if (!in_array($_SESSION['user_role'], $allowedRoles)) {
-    // Yetkisiz erişim durumunda hata sayfasına yönlendir
     header("Location: unauthorized.php");
     exit();
+}
+
+// Filtreleme
+$date_filter = $_GET['date'] ?? 'all';
+$status_filter = $_GET['status'] ?? 'all';
+$date_from = $_GET['date_from'] ?? '';
+$date_to = $_GET['date_to'] ?? '';
+
+$date_condition = '';
+if ($date_from && $date_to) {
+    $date_condition = " AND ca.created_at BETWEEN '$date_from 00:00:00' AND '$date_to 23:59:59'";
+} elseif ($date_filter === 'today') {
+    $date_condition = " AND DATE(ca.created_at) = CURDATE()";
+} elseif ($date_filter === 'week') {
+    $date_condition = " AND ca.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+} elseif ($date_filter === 'month') {
+    $date_condition = " AND ca.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+}
+
+$status_condition = '';
+if ($status_filter !== 'all') {
+    $status_condition = " AND ca.status = '$status_filter'";
 }
 
 // Rol bazlı istatistik ve içerik sorguları
@@ -21,40 +42,48 @@ switch ($_SESSION['user_role']) {
     case 'admin':
     case 'manager':
         // Tüm istatistikler ve genel dashboard
-        $recentRegistrationsQuery = "SELECT cr.id, cr.first_name, cr.last_name, cr.created_at, cd.company_name, cs.status
-                               FROM company_registrations cr 
-                               LEFT JOIN company_details cd ON cr.id = cd.registration_id
-                               LEFT JOIN company_status cs ON cr.id = cs.registration_id
-                               ORDER BY cr.created_at DESC 
-                               LIMIT 5";
-        $recentRegistrations = $conn->query($recentRegistrationsQuery)->fetch_all(MYSQLI_ASSOC);
+        $recentRegistrationsQuery = "SELECT ca.id, ca.company_name_1 as company_name, ca.status, ca.created_at, u.first_name, u.last_name
+                               FROM company_applications ca
+                               LEFT JOIN users u ON ca.user_id = u.id
+                               WHERE 1=1 $date_condition $status_condition
+                               ORDER BY ca.created_at DESC 
+                               LIMIT 8";
+        $result = $conn->query($recentRegistrationsQuery);
+        $recentRegistrations = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
         // Onay bekleyen belgeleri getir
-        $pendingDocumentsQuery = "SELECT cd.id, cd.document_name, cd.document_type, cd.created_at, cr.first_name, cr.last_name, cr.id as registration_id
-                                 FROM company_documents cd
-                                 JOIN company_registrations cr ON cd.registration_id = cr.id
-                                 WHERE cd.status = 'pending'
-                                 ORDER BY cd.created_at DESC
+        $pendingDocumentsQuery = "SELECT rd.id, rd.document_name, rd.related_id as registration_id, rd.requested_at as created_at, u.first_name, u.last_name, ca.company_name_1 as company_name
+                                 FROM requested_documents rd
+                                 JOIN users u ON rd.user_id = u.id
+                                 LEFT JOIN company_applications ca ON rd.related_id = ca.id
+                                 WHERE rd.is_uploaded = 0 AND rd.related_type = 'company_application'
+                                 ORDER BY rd.requested_at DESC
                                  LIMIT 5";
-        $pendingDocuments = $conn->query($pendingDocumentsQuery)->fetch_all(MYSQLI_ASSOC);
+        $result = $conn->query($pendingDocumentsQuery);
+        $pendingDocuments = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
-        // Onay bekleyen ödemeleri getir
-        $pendingPaymentsQuery = "SELECT cp.id, cp.amount, cp.created_at, cp.payment_method, cr.first_name, cr.last_name, cr.id as registration_id
-                                FROM company_payments cp
-                                JOIN company_registrations cr ON cp.registration_id = cr.id
-                                WHERE cp.status = 'pending'
-                                ORDER BY cp.created_at DESC
+        // Onay bekleyen ödemeleri getir  
+        $pendingPaymentsQuery = "SELECT ca.id as registration_id, ca.final_amount as amount, ca.created_at, u.first_name, u.last_name, ca.company_name_1 as company_name
+                                FROM company_applications ca
+                                JOIN users u ON ca.user_id = u.id
+                                WHERE ca.status = 'pending_payment'
+                                ORDER BY ca.created_at DESC
                                 LIMIT 5";
-        $pendingPayments = $conn->query($pendingPaymentsQuery)->fetch_all(MYSQLI_ASSOC);
+        $result = $conn->query($pendingPaymentsQuery);
+        $pendingPayments = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
 
-        // İstatistikleri getir
-        $totalRegistrationsQuery = "SELECT COUNT(*) as total FROM company_registrations";
-        $totalRegistrations = $conn->query($totalRegistrationsQuery)->fetch_assoc()['total'];
+        // İstatistikleri getir (filtrelenmiş)
+        $totalRegistrationsQuery = "SELECT COUNT(*) as total FROM company_applications ca WHERE 1=1 $date_condition $status_condition";
+        $result = $conn->query($totalRegistrationsQuery);
+        $totalRegistrations = $result ? $result->fetch_assoc()['total'] : 0;
 
-        $activeRegistrationsQuery = "SELECT COUNT(*) as total FROM company_registrations WHERE is_completed = 0";
-        $activeRegistrations = $conn->query($activeRegistrationsQuery)->fetch_assoc()['total'];
+        $activeRegistrationsQuery = "SELECT COUNT(*) as total FROM company_applications ca
+                                     WHERE ca.status IN ('pending_payment', 'paid', 'processing') $date_condition";
+        $result = $conn->query($activeRegistrationsQuery);
+        $activeRegistrations = $result ? $result->fetch_assoc()['total'] : 0;
 
-        $totalPaymentsQuery = "SELECT SUM(amount) as total FROM company_payments WHERE status = 'completed'";
+        $totalPaymentsQuery = "SELECT COALESCE(SUM(ca.final_amount), 0) as total FROM company_applications ca
+                               WHERE ca.status IN ('paid', 'processing', 'completed') $date_condition $status_condition";
         $result = $conn->query($totalPaymentsQuery);
         $totalPayments = $result->fetch_assoc()['total'] ?? 0;
 
@@ -64,57 +93,11 @@ switch ($_SESSION['user_role']) {
         break;
 
     case 'dealer':
-        // Bayiye atanmış başvuruları getir
-        $recentRegistrationsQuery = "SELECT cr.id, cr.first_name, cr.last_name, cr.created_at, cd.company_name, cs.status
-                               FROM company_registrations cr 
-                               LEFT JOIN company_details cd ON cr.id = cd.registration_id
-                               LEFT JOIN company_status cs ON cr.id = cs.registration_id
-                               WHERE cr.created_by = ? OR cs.assigned_to = ?
-                               ORDER BY cr.created_at DESC 
-                               LIMIT 5";
-        $stmt = $conn->prepare($recentRegistrationsQuery);
-        $stmt->bind_param("ii", $_SESSION['user_id'], $_SESSION['user_id']);
-        $stmt->execute();
-        $recentRegistrations = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
-        // Bayinin kendi belgelerini getir
-        $pendingDocumentsQuery = "SELECT cd.id, cd.document_name, cd.document_type, cd.created_at, cr.first_name, cr.last_name, cr.id as registration_id
-                                 FROM company_documents cd
-                                 JOIN company_registrations cr ON cd.registration_id = cr.id
-                                 WHERE cd.status = 'pending' AND (cr.created_by = ? OR cr.user_id = ?)
-                                 ORDER BY cd.created_at DESC
-                                 LIMIT 5";
-        $stmt = $conn->prepare($pendingDocumentsQuery);
-        $stmt->bind_param("ii", $_SESSION['user_id'], $_SESSION['user_id']);
-        $stmt->execute();
-        $pendingDocuments = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
-        // Bayinin kendi ödemelerini getir
-        $pendingPaymentsQuery = "SELECT cp.id, cp.amount, cp.created_at, cp.payment_method, cr.first_name, cr.last_name, cr.id as registration_id
-                                FROM company_payments cp
-                                JOIN company_registrations cr ON cp.registration_id = cr.id
-                                WHERE cp.status = 'pending' AND (cr.created_by = ? OR cr.user_id = ?)
-                                ORDER BY cp.created_at DESC
-                                LIMIT 5";
-        $stmt = $conn->prepare($pendingPaymentsQuery);
-        $stmt->bind_param("ii", $_SESSION['user_id'], $_SESSION['user_id']);
-        $stmt->execute();
-        $pendingPayments = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
-        // Bayi için özel istatistikler
-        $totalRegistrationsQuery = "SELECT COUNT(*) as total FROM company_registrations WHERE created_by = ? OR user_id = ?";
-        $stmt = $conn->prepare($totalRegistrationsQuery);
-        $stmt->bind_param("ii", $_SESSION['user_id'], $_SESSION['user_id']);
-        $stmt->execute();
-        $totalRegistrations = $stmt->get_result()->fetch_assoc()['total'];
-
-        $activeRegistrationsQuery = "SELECT COUNT(*) as total FROM company_registrations WHERE is_completed = 0 AND (created_by = ? OR user_id = ?)";
-        $stmt = $conn->prepare($activeRegistrationsQuery);
-        $stmt->bind_param("ii", $_SESSION['user_id'], $_SESSION['user_id']);
-        $stmt->execute();
-        $activeRegistrations = $stmt->get_result()->fetch_assoc()['total'];
-
-        // Diğer istatistikler boş veya sınırlı
+        $recentRegistrations = [];
+        $pendingDocuments = [];
+        $pendingPayments = [];
+        $totalRegistrations = 0;
+        $activeRegistrations = 0;
         $totalPayments = 0;
         $totalPosts = 0;
         break;
@@ -122,23 +105,21 @@ switch ($_SESSION['user_role']) {
 
 // Ortak değişkenler ve etiketler
 $statusColors = [
-    'pending' => 'bg-yellow-100 text-yellow-800',
-    'payment_required' => 'bg-orange-100 text-orange-800',
-    'documents_required' => 'bg-purple-100 text-purple-800',
-    'in_progress' => 'bg-blue-100 text-blue-800',
+    'draft' => 'bg-gray-100 text-gray-800',
+    'pending_payment' => 'bg-yellow-100 text-yellow-800',
+    'paid' => 'bg-green-100 text-green-800',
+    'processing' => 'bg-blue-100 text-blue-800',
     'completed' => 'bg-green-100 text-green-800',
-    'rejected' => 'bg-red-100 text-red-800',
-    'cancelled' => 'bg-gray-100 text-gray-800'
+    'cancelled' => 'bg-red-100 text-red-800'
 ];
 
 $statusLabels = [
-    'pending' => 'Belge Bekliyor',
-    'payment_required' => 'Ödeme Bekliyor',
-    'documents_required' => 'Belgeler İnceleniyor',
-    'in_progress' => 'İşlemde',
+    'draft' => 'Taslak',
+    'pending_payment' => 'Ödeme Bekliyor',
+    'paid' => 'Ödendi',
+    'processing' => 'İşlemde',
     'completed' => 'Tamamlandı',
-    'rejected' => 'Reddedildi',
-    'cancelled' => 'İptal Edildi'
+    'cancelled' => 'İptal'
 ];
 
 $docTypeLabels = [
@@ -155,17 +136,70 @@ include "header.php";
 ?>
 
 <main class="w-full px-6 pb-6 pt-[40px] sm:pt-[56px] xl:px-12 xl:pb-12">
+    <!-- Filtreler -->
+    <div class="mb-6 rounded-xl border border-gray-200 bg-gradient-to-br from-white to-gray-50 p-6 shadow-lg">
+        <div class="mb-4 flex items-center space-x-2">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-600">
+                <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900">Filtreler</h3>
+        </div>
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="relative">
+                <label class="block text-xs font-medium text-gray-600 mb-1.5">Tarih Aralığı</label>
+                <select name="date" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-200 hover:border-gray-400">
+                    <option value="all" <?= $date_filter === 'all' ? 'selected' : '' ?>>Tüm Zamanlar</option>
+                    <option value="today" <?= $date_filter === 'today' ? 'selected' : '' ?>>Bugün</option>
+                    <option value="week" <?= $date_filter === 'week' ? 'selected' : '' ?>>Son 7 Gün</option>
+                    <option value="month" <?= $date_filter === 'month' ? 'selected' : '' ?>>Son 30 Gün</option>
+                </select>
+            </div>
+            <div class="relative">
+                <label class="block text-xs font-medium text-gray-600 mb-1.5">Durum</label>
+                <select name="status" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-200 hover:border-gray-400">
+                    <option value="all" <?= $status_filter === 'all' ? 'selected' : '' ?>>Tüm Durumlar</option>
+                    <option value="draft" <?= $status_filter === 'draft' ? 'selected' : '' ?>>Taslak</option>
+                    <option value="pending_payment" <?= $status_filter === 'pending_payment' ? 'selected' : '' ?>>Ödeme Bekliyor</option>
+                    <option value="paid" <?= $status_filter === 'paid' ? 'selected' : '' ?>>Ödendi</option>
+                    <option value="processing" <?= $status_filter === 'processing' ? 'selected' : '' ?>>İşlemde</option>
+                    <option value="completed" <?= $status_filter === 'completed' ? 'selected' : '' ?>>Tamamlandı</option>
+                </select>
+            </div>
+            <div class="relative">
+                <label class="block text-xs font-medium text-gray-600 mb-1.5">Başlangıç</label>
+                <input type="date" name="date_from" value="<?= htmlspecialchars($date_from) ?>" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-200 hover:border-gray-400">
+            </div>
+            <div class="relative">
+                <label class="block text-xs font-medium text-gray-600 mb-1.5">Bitiş</label>
+                <input type="date" name="date_to" value="<?= htmlspecialchars($date_to) ?>" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-200 hover:border-gray-400">
+            </div>
+            <div class="flex items-end space-x-2">
+                <button type="submit" class="flex-1 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:from-blue-600 hover:to-blue-700 hover:shadow-lg active:scale-95">
+                    <span class="flex items-center justify-center space-x-1.5">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <span>Ara</span>
+                    </span>
+                </button>
+                <?php if ($date_filter !== 'all' || $status_filter !== 'all' || $date_from || $date_to): ?>
+                <a href="index.php" class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition-all hover:bg-gray-50 hover:border-gray-400 active:scale-95" title="Filtreleri Temizle">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </a>
+                <?php endif; ?>
+            </div>
+        </form>
+    </div>
+    
     <!-- İstatistik Kartları -->
     <div class="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <!-- Toplam Başvuru Kartı -->
-        <div class="rounded-lg border border-bgray-200 bg-white p-6 text-center shadow-lg">
-            <div class="mb-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-success-50 p-4 mx-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-success-500">
+        <div class="rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 p-6 text-white shadow-lg">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
                 </svg>
             </div>
-            <h3 class="text-2xl font-bold text-bgray-900"><?php echo number_format($totalRegistrations); ?></h3>
-            <p class="text-sm font-medium text-bgray-600">
+            <h3 class="text-3xl font-bold"><?php echo number_format($totalRegistrations); ?></h3>
+            <p class="text-sm font-medium opacity-90">
                 <?php 
                 echo $_SESSION['user_role'] === 'dealer' ? 'Benim Başvurularım' : 'Toplam Başvuru'; 
                 ?>
@@ -173,15 +207,14 @@ include "header.php";
         </div>
         
         <!-- Aktif Başvuru Kartı -->
-        <div class="rounded-lg border border-bgray-200 bg-white p-6 text-center shadow-lg">
-            <div class="mb-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-blue-50 p-4 mx-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-blue-500">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281Z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        <div class="rounded-lg bg-gradient-to-br from-green-500 to-green-600 p-6 text-white shadow-lg">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
             </div>
-            <h3 class="text-2xl font-bold text-bgray-900"><?php echo number_format($activeRegistrations); ?></h3>
-            <p class="text-sm font-medium text-bgray-600">
+            <h3 class="text-3xl font-bold"><?php echo number_format($activeRegistrations); ?></h3>
+            <p class="text-sm font-medium opacity-90">
                 <?php 
                 echo $_SESSION['user_role'] === 'dealer' ? 'Devam Eden Başvurularım' : 'Aktif Başvuru'; 
                 ?>
@@ -190,25 +223,25 @@ include "header.php";
         
         <?php if ($_SESSION['user_role'] !== 'dealer'): ?>
         <!-- Toplam Ödeme Kartı -->
-        <div class="rounded-lg border border-bgray-200 bg-white p-6 text-center shadow-lg">
-            <div class="mb-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-green-50 p-4 mx-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke=""currentColor" class="w-8 h-8 text-green-500">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
+        <div class="rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 p-6 text-white shadow-lg">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
             </div>
-            <h3 class="text-2xl font-bold text-bgray-900">$<?php echo number_format($totalPayments, 2); ?></h3>
-            <p class="text-sm font-medium text-bgray-600">Toplam Ödeme</p>
+            <h3 class="text-3xl font-bold">$<?php echo number_format($totalPayments, 2); ?></h3>
+            <p class="text-sm font-medium opacity-90">Toplam Ödeme</p>
         </div>
         
         <!-- Blog Yazısı Kartı -->
-        <div class="rounded-lg border border-bgray-200 bg-white p-6 text-center shadow-lg">
-            <div class="mb-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-purple-50 p-4 mx-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-purple-500">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z" />
+        <div class="rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 p-6 text-white shadow-lg">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                 </svg>
             </div>
-            <h3 class="text-2xl font-bold text-bgray-900"><?php echo number_format($totalPosts); ?></h3>
-            <p class="text-sm font-medium text-bgray-600">Blog Yazısı</p>
+            <h3 class="text-3xl font-bold"><?php echo number_format($totalPosts); ?></h3>
+            <p class="text-sm font-medium opacity-90">Blog Yazısı</p>
         </div>
         <?php endif; ?>
     </div>
@@ -227,54 +260,47 @@ include "header.php";
                     <a href="admin_orders.php" class="text-sm font-medium text-success-500 hover:underline">Tümünü Gör</a>
                 </div>
                 
-                <div class="max-w-full overflow-x-auto">
+                <div class="mt-4 space-y-2">
                     <?php if (count($recentRegistrations) > 0): ?>
-                    <table class="w-full table-auto">
-                        <thead>
-                            <tr class="border-b border-bgray-300">
-                                <th class="pb-3 pt-5 text-left text-xs font-medium text-bgray-500">ID</th>
-                                <th class="pb-3 pt-5 text-left text-xs font-medium text-bgray-500">İsim</th>
-                                <th class="pb-3 pt-5 text-left text-xs font-medium text-bgray-500">Şirket</th>
-                                <th class="pb-3 pt-5 text-left text-xs font-medium text-bgray-500">Tarih</th>
-                                <th class="pb-3 pt-5 text-left text-xs font-medium text-bgray-500">Durum</th>
-                                <th class="pb-3 pt-5 text-left text-xs font-medium text-bgray-500">İşlem</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($recentRegistrations as $registration): ?>
-                            <tr class="border-b border-bgray-300 last:border-b-0">
-                                <td class="py-3 text-sm font-medium text-bgray-900">#<?php echo $registration['id']; ?></td>
-                                <td class="py-3 text-sm text-bgray-900">
-                                    <?php echo htmlspecialchars($registration['first_name'] . ' ' . $registration['last_name']); ?>
-                                </td>
-                                <td class="py-3 text-sm text-bgray-900">
-                                    <?php echo !empty($registration['company_name']) ? htmlspecialchars($registration['company_name']) : '—'; ?>
-                                </td>
-                                <td class="py-3 text-sm text-bgray-900">
-                                    <?php echo date('d.m.Y', strtotime($registration['created_at'])); ?>
-                                </td>
-                                <td class="py-3">
+                        <?php foreach ($recentRegistrations as $registration): ?>
+                        <a href="admin_order_detail.php?id=<?php echo $registration['id']; ?>" class="block group">
+                            <div class="flex items-center justify-between p-3 bg-gray-50 hover:bg-blue-50 rounded-lg transition-all duration-200 border border-gray-200 hover:border-blue-300 hover:shadow-md cursor-pointer">
+                                <div class="flex items-center space-x-3 flex-1">
+                                    <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center text-white text-xs font-bold group-hover:scale-110 transition-transform">
+                                        #<?php echo $registration['id']; ?>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
+                                            <?php echo !empty($registration['company_name']) ? htmlspecialchars($registration['company_name']) : 'Şirket belirtilmemiş'; ?>
+                                        </p>
+                                        <p class="text-xs text-gray-500">
+                                            <?php echo htmlspecialchars($registration['first_name'] . ' ' . $registration['last_name']); ?>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="text-right hidden sm:block">
+                                        <p class="text-xs text-gray-500"><?php echo date('d.m.Y', strtotime($registration['created_at'])); ?></p>
+                                    </div>
                                     <?php
                                     $status = $registration['status'] ?? 'pending';
                                     $statusClass = $statusColors[$status] ?? 'bg-gray-100 text-gray-800';
                                     $statusLabel = $statusLabels[$status] ?? 'Beklemede';
                                     ?>
-                                    <span class="inline-block whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium <?php echo $statusClass; ?>">
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium <?php echo $statusClass; ?>">
                                         <?php echo $statusLabel; ?>
                                     </span>
-                                </td>
-                                <td class="py-3">
-                                    <a href="admin_order_detail.php?id=<?php echo $registration['id']; ?>" class="text-sm font-medium text-success-500 hover:underline">
-                                        Detay
-                                    </a>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                                    <div class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-500 text-white group-hover:bg-blue-600 transition-colors">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        <?php endforeach; ?>
                     <?php else: ?>
-                    <div class="my-6 text-center text-bgray-500">
-                        <p>
+                    <div class="py-12 text-center">
+                        <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <p class="text-gray-500">
                             <?php 
                             echo $_SESSION['user_role'] === 'dealer' 
                                 ? 'Henüz bir başvurunuz bulunmamaktadır.' 
@@ -307,35 +333,37 @@ include "header.php";
                 </div>
                 
                 <?php if (count($pendingDocuments) > 0): ?>
-                <div class="space-y-4">
+                <div class="space-y-3">
                     <?php foreach ($pendingDocuments as $document): ?>
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bgray-200 pb-3 last:border-b-0 last:pb-0">
-                        <div>
-                            <h5 class="text-sm font-medium text-bgray-900">
-                                <?php echo htmlspecialchars($document['document_name']); ?>
-                            </h5>
-                            <p class="text-xs text-bgray-600">
-                                <?php 
-                                $documentType = isset($docTypeLabels[$document['document_type']]) ? 
-                                    $docTypeLabels[$document['document_type']] : 
-                                    ucfirst($document['document_type']); 
-                                echo $documentType . ' - ' . 
-                                    htmlspecialchars($document['first_name'] . ' ' . $document['last_name']);
-                                ?>
-                            </p>
-                            <p class="text-xs text-bgray-500">
-                                <?php echo date('d.m.Y H:i', strtotime($document['created_at'])); ?>
-                            </p>
+                    <a href="admin_order_detail.php?id=<?php echo $document['registration_id']; ?>" class="block">
+                        <div class="flex items-start justify-between p-3 bg-orange-50 rounded-lg border border-orange-200 hover:bg-orange-100 hover:shadow-md transition cursor-pointer">
+                            <div class="flex items-start space-x-3 flex-1">
+                                <div class="flex-shrink-0 w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <h5 class="text-sm font-semibold text-gray-900 truncate">
+                                        <?php echo !empty($document['company_name']) ? htmlspecialchars($document['company_name']) : 'Şirket belirtilmemiş'; ?>
+                                    </h5>
+                                    <p class="text-xs text-gray-600 mt-1">
+                                        <?php echo htmlspecialchars($document['document_name']); ?>
+                                    </p>
+                                    <p class="text-xs text-gray-500 mt-0.5">
+                                        <?php echo date('d.m.Y H:i', strtotime($document['created_at'])); ?>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex-shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-orange-500 text-white">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                            </div>
                         </div>
-                        <a href="admin_order_detail.php?id=<?php echo $document['registration_id']; ?>" class="whitespace-nowrap rounded-md bg-success-50 px-3 py-1 text-xs font-medium text-success-500 hover:bg-success-100 transition">
-                            İncele
-                        </a>
-                    </div>
+                    </a>
                     <?php endforeach; ?>
                 </div>
                 <?php else: ?>
-                <div class="my-6 text-center text-bgray-500">
-                    <p>
+                <div class="py-8 text-center">
+                    <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <p class="text-sm text-gray-500">
                         <?php 
                         echo $_SESSION['user_role'] === 'dealer' 
                             ? 'Onay bekleyen belgeniz bulunmamaktadır.' 
@@ -362,34 +390,37 @@ include "header.php";
                 </div>
                 
                 <?php if (count($pendingPayments) > 0): ?>
-                <div class="space-y-4">
+                <div class="space-y-3">
                     <?php foreach ($pendingPayments as $payment): ?>
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bgray-200 pb-3 last:border-b-0 last:pb-0">
-                        <div>
-                            <h5 class="text-sm font-medium text-bgray-900">
-                                $<?php echo number_format($payment['amount'], 2); ?>
-                            </h5>
-                            <p class="text-xs text-bgray-600">
-                                <?php 
-                                $paymentMethod = $payment['payment_method'] === 'credit_card' ? 'Kredi Kartı' : 
-                                    ($payment['payment_method'] === 'bank_transfer' ? 'Banka Transferi' : ucfirst($payment['payment_method']));
-                                echo $paymentMethod . ' - ' . 
-                                    htmlspecialchars($payment['first_name'] . ' ' . $payment['last_name']);
-                                ?>
-                            </p>
-                            <p class="text-xs text-bgray-500">
-                                <?php echo date('d.m.Y H:i', strtotime($payment['created_at'])); ?>
-                            </p>
+                    <a href="admin_order_detail.php?id=<?php echo $payment['registration_id']; ?>" class="block">
+                        <div class="flex items-start justify-between p-3 bg-yellow-50 rounded-lg border border-yellow-200 hover:bg-yellow-100 hover:shadow-md transition cursor-pointer">
+                            <div class="flex items-start space-x-3 flex-1">
+                                <div class="flex-shrink-0 w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <h5 class="text-sm font-semibold text-gray-900 truncate">
+                                        <?php echo !empty($payment['company_name']) ? htmlspecialchars($payment['company_name']) : 'Şirket belirtilmemiş'; ?>
+                                    </h5>
+                                    <p class="text-xs text-gray-600 mt-1 font-bold">
+                                        $<?php echo number_format($payment['amount'], 2); ?>
+                                    </p>
+                                    <p class="text-xs text-gray-500 mt-0.5">
+                                        <?php echo date('d.m.Y H:i', strtotime($payment['created_at'])); ?>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex-shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-yellow-500 text-white">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                            </div>
                         </div>
-                        <a href="admin_order_detail.php?id=<?php echo $payment['registration_id']; ?>" class="whitespace-nowrap rounded-md bg-success-50 px-3 py-1 text-xs font-medium text-success-500 hover:bg-success-100 transition">
-                            İncele
-                        </a>
-                    </div>
+                    </a>
                     <?php endforeach; ?>
                 </div>
                 <?php else: ?>
-                <div class="my-6 text-center text-bgray-500">
-                    <p>
+                <div class="py-8 text-center">
+                    <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <p class="text-sm text-gray-500">
                         <?php 
                         echo $_SESSION['user_role'] === 'dealer' 
                             ? 'Onay bekleyen ödemeniz bulunmamaktadır.' 

@@ -36,11 +36,12 @@ if (!empty($document_type)) {
 
 if (!empty($search)) {
     $search_term = '%' . $search . '%';
-    $conditions[] = "(cd.document_name LIKE ? OR cr.first_name LIKE ? OR cr.last_name LIKE ?)";
+    $conditions[] = "(cd.document_name LIKE ? OR ca.company_name_1 LIKE ? OR u.first_name LIKE ? OR u.last_name LIKE ?)";
     $params[] = $search_term;
     $params[] = $search_term;
     $params[] = $search_term;
-    $types .= 'sss';
+    $params[] = $search_term;
+    $types .= 'ssss';
 }
 
 if (!empty($date_from)) {
@@ -64,7 +65,8 @@ if (!empty($conditions)) {
 // Toplam kayıt sayısını hesapla
 $count_query = "SELECT COUNT(cd.id) as total 
                 FROM company_documents cd 
-                LEFT JOIN company_registrations cr ON cd.registration_id = cr.id
+                LEFT JOIN company_applications ca ON cd.registration_id = ca.id
+                LEFT JOIN users u ON ca.user_id = u.id
                 $where_clause";
 
 $count_stmt = $conn->prepare($count_query);
@@ -80,12 +82,14 @@ $total_pages = ceil($total_items / $items_per_page);
 
 // Belgeleri getir
 $query = "SELECT cd.id, cd.document_name, cd.document_type, cd.status, cd.file_path, cd.file_type, cd.notes, cd.created_at, 
-                 cr.id as registration_id, cr.first_name, cr.last_name, 
-                 u.email as uploader_email, 
+                 ca.id as registration_id, ca.company_name_1, 
+                 u.first_name, u.last_name, u.email as customer_email, 
+                 uploader.email as uploader_email, 
                  a.first_name as approver_first_name, a.last_name as approver_last_name
           FROM company_documents cd 
-          LEFT JOIN company_registrations cr ON cd.registration_id = cr.id
-          LEFT JOIN users u ON cd.uploaded_by = u.id
+          LEFT JOIN company_applications ca ON cd.registration_id = ca.id
+          LEFT JOIN users u ON ca.user_id = u.id
+          LEFT JOIN users uploader ON cd.uploaded_by = uploader.id
           LEFT JOIN users a ON cd.approved_by = a.id
           $where_clause
           ORDER BY cd.created_at DESC
@@ -287,6 +291,7 @@ include "header.php";
                 <thead>
                     <tr class="bg-gray-50">
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Belge Adı</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Şirket</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Müşteri</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tür</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarih</th>
@@ -324,12 +329,18 @@ include "header.php";
                         </td>
                         <td class="px-4 py-3 text-sm">
                             <div>
+                                <p class="font-semibold text-gray-900"><?php echo htmlspecialchars($document['company_name_1'] ?? 'N/A'); ?></p>
+                                <p class="text-xs text-gray-500">Başvuru #<?php echo $document['registration_id']; ?></p>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            <div>
                                 <p class="text-gray-900">
-                                    <a href="admin_order_detail.php?id=<?php echo $document['registration_id']; ?>" class="hover:text-success-600 font-medium">
-                                        <?php echo htmlspecialchars($document['first_name'] . ' ' . $document['last_name']); ?>
+                                    <a href="admin_customer_detail.php?id=<?php echo $document['registration_id']; ?>" class="hover:text-blue-600 font-medium">
+                                        <?php echo htmlspecialchars(($document['first_name'] ?? '') . ' ' . ($document['last_name'] ?? '')); ?>
                                     </a>
                                 </p>
-                                <p class="text-xs text-gray-500">Başvuru #<?php echo $document['registration_id']; ?></p>
+                                <p class="text-xs text-gray-500"><?php echo htmlspecialchars($document['customer_email'] ?? ''); ?></p>
                             </div>
                         </td>
                         <td class="px-4 py-3 text-sm">
@@ -376,9 +387,9 @@ include "header.php";
                                 </button>
                                 <?php endif; ?>
                                 
-                                <a href="admin_order_detail.php?id=<?php echo $document['registration_id']; ?>" class="text-purple-500 hover:text-purple-700">
+                                <a href="admin_order_detail.php?id=<?php echo $document['registration_id']; ?>" class="text-purple-500 hover:text-purple-700" title="Başvuru Detayı">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
                                 </a>
                             </div>
@@ -550,14 +561,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // Modal dışına tıklama
-    window.addEventListener('click', function(event) {
+    // Modal dışına tıklama (sadece modal backdrop'una tıklanırsa)
+    approveModal.addEventListener('click', function(event) {
         if (event.target === approveModal) {
             approveModal.classList.add('hidden');
             document.body.style.overflow = '';
         }
-        
+    });
+    
+    rejectModal.addEventListener('click', function(event) {
         if (event.target === rejectModal) {
+            rejectModal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+    });
+    
+    // ESC tuşu ile kapatma
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            approveModal.classList.add('hidden');
             rejectModal.classList.add('hidden');
             document.body.style.overflow = '';
         }

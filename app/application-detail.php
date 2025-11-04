@@ -55,6 +55,9 @@ $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $stmt = $pdo->prepare("SELECT * FROM requested_documents WHERE user_id = ? AND related_type = 'company_application' AND related_id = ? ORDER BY is_uploaded ASC, requested_at DESC");
 $stmt->execute([$_SESSION['user_id'], $app_id]);
 $documents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Set active application in session for documents page
+$_SESSION['active_application_id'] = $app_id;
 ?>
 <!DOCTYPE html>
 <html lang="tr">

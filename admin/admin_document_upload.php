@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $notes = isset($_POST['notes']) ? trim($_POST['notes']) : '';
     
     // Başvurunun varlığını kontrol et
-    $checkRegistrationQuery = "SELECT id FROM company_registrations WHERE id = ?";
+    $checkRegistrationQuery = "SELECT id FROM company_applications WHERE id = ?";
     $checkRegistrationStmt = $conn->prepare($checkRegistrationQuery);
     $checkRegistrationStmt->bind_param("i", $registrationId);
     $checkRegistrationStmt->execute();

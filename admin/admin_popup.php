@@ -425,14 +425,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const editPopupBtns = document.querySelectorAll('.edit-popup-btn');
     
     editPopupBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
             const popupData = JSON.parse(this.dataset.popup);
             
             // Form alanlarını doldur
             document.getElementById('edit_popup_id').value = popupData.id;
-            document.getElementById('edit_title').value = popupData.title;
-            document.getElementById('edit_description').value = popupData.description;
-            document.getElementById('edit_link').value = popupData.link;
+            document.getElementById('edit_title').value = popupData.title || '';
+            document.getElementById('edit_description').value = popupData.description || '';
+            document.getElementById('edit_link').value = popupData.link || '';
             document.getElementById('edit_is_active').checked = popupData.is_active == 1;
             
             if (popupData.image_url) {
@@ -444,6 +447,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Modalı göster
             editPopupModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
         });
     });
     
@@ -454,16 +458,31 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.addEventListener('click', function() {
             addPopupModal.classList.add('hidden');
             editPopupModal.classList.add('hidden');
+            document.body.style.overflow = '';
         });
     });
     
     // Modal dışına tıklama ile kapatma
-    window.addEventListener('click', function(event) {
+    addPopupModal.addEventListener('click', function(event) {
         if (event.target === addPopupModal) {
             addPopupModal.classList.add('hidden');
+            document.body.style.overflow = '';
         }
+    });
+    
+    editPopupModal.addEventListener('click', function(event) {
         if (event.target === editPopupModal) {
             editPopupModal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+    });
+    
+    // ESC tuşu ile kapatma
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            addPopupModal.classList.add('hidden');
+            editPopupModal.classList.add('hidden');
+            document.body.style.overflow = '';
         }
     });
 });

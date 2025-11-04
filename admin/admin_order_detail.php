@@ -23,14 +23,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $paymentId = $_POST['payment_id'];
         $paymentStatus = $_POST['payment_status'];
         
-        // Ödeme durumunu güncelle
-        $updatePaymentQuery = "UPDATE company_payments SET status = ? WHERE id = ? AND registration_id = ?";
+        // Update payment status in transactions table
+        $updatePaymentQuery = "UPDATE transactions SET status = ? WHERE id = ?";
         $updatePaymentStmt = $conn->prepare($updatePaymentQuery);
-        $updatePaymentStmt->bind_param("sii", $paymentStatus, $paymentId, $applicationId);
+        $updatePaymentStmt->bind_param("si", $paymentStatus, $paymentId);
         
         if ($updatePaymentStmt->execute()) {
-            // Şirket durumunu güncelle
-            updateCompanyStatus($conn, $applicationId);
             $successMessage = "Ödeme durumu başarıyla güncellendi.";
         } else {
             $errorMessage = "Ödeme durumu güncellenirken bir hata oluştu.";
@@ -40,17 +38,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $documentStatus = $_POST['document_status'];
         $notes = isset($_POST['notes']) ? $_POST['notes'] : '';
         
+        // Kolonları kontrol et ve ekle
+        $checkColumns = $conn->query("SHOW COLUMNS FROM user_documents LIKE 'status'");
+        if ($checkColumns->num_rows == 0) {
+            $conn->query("ALTER TABLE user_documents ADD COLUMN status VARCHAR(50) DEFAULT 'pending'");
+        }
+        $checkColumns = $conn->query("SHOW COLUMNS FROM user_documents LIKE 'notes'");
+        if ($checkColumns->num_rows == 0) {
+            $conn->query("ALTER TABLE user_documents ADD COLUMN notes TEXT");
+        }
+        $checkColumns = $conn->query("SHOW COLUMNS FROM user_documents LIKE 'acknowledged'");
+        if ($checkColumns->num_rows == 0) {
+            $conn->query("ALTER TABLE user_documents ADD COLUMN acknowledged TINYINT(1) DEFAULT 0");
+        }
+        
         // Belge durumunu güncelle
-        $updateDocumentQuery = "UPDATE company_documents SET status = ?, notes = ?, approved_by = ? WHERE id = ?";
+        $updateDocumentQuery = "UPDATE user_documents SET status = ?, notes = ?, acknowledged = 0 WHERE id = ?";
         $updateDocumentStmt = $conn->prepare($updateDocumentQuery);
-        $updateDocumentStmt->bind_param("ssii", $documentStatus, $notes, $_SESSION['user_id'], $documentId);
+        $updateDocumentStmt->bind_param("ssi", $documentStatus, $notes, $documentId);
         
         if ($updateDocumentStmt->execute()) {
-            // Şirket durumunu güncelle
-            updateCompanyStatus($conn, $applicationId);
-            $successMessage = "Belge durumu başarıyla güncellendi.";
+            $successMessage = $documentStatus === 'approved' ? "Belge onaylandı." : "Belge reddedildi.";
         } else {
             $errorMessage = "Belge durumu güncellenirken bir hata oluştu.";
+        }
+    } elseif (isset($_POST['delete_document'])) {
+        $documentId = $_POST['document_id'];
+        
+        // Belgeyi sil
+        $deleteDocumentQuery = "DELETE FROM user_documents WHERE id = ?";
+        $deleteDocumentStmt = $conn->prepare($deleteDocumentQuery);
+        $deleteDocumentStmt->bind_param("i", $documentId);
+        
+        if ($deleteDocumentStmt->execute()) {
+            $successMessage = "Belge silindi.";
+        } else {
+            $errorMessage = "Belge silinirken bir hata oluştu.";
         }
     } elseif (isset($_POST['update_company_status'])) {
         $status = $_POST['status'];
@@ -93,12 +116,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Başvuru bilgilerini getir
-$query = "SELECT cr.*, cd.*, cs.*, u.email, u.username, u.created_at as user_created_at, u.status as user_status
-          FROM company_registrations cr 
-          LEFT JOIN company_details cd ON cr.id = cd.registration_id
-          LEFT JOIN company_status cs ON cr.id = cs.registration_id
-          LEFT JOIN users u ON cr.user_id = u.id
-          WHERE cr.id = ?";
+$query = "SELECT ca.*, u.email, u.first_name, u.last_name, u.phone, u.created_at as user_created_at
+          FROM company_applications ca
+          LEFT JOIN users u ON ca.user_id = u.id
+          WHERE ca.id = ?";
 
 $stmt = $conn->prepare($query);
 $stmt->bind_param("i", $applicationId);
@@ -112,40 +133,64 @@ if ($result->num_rows === 0) {
 
 $application = $result->fetch_assoc();
 
-// Şirketin belgelerini getir
-// $application değişkeninde şirket bilgilerini almış olduk
-// Şirketin belgelerini getir
-$documentsQuery = "SELECT * FROM company_documents WHERE registration_id = ? ORDER BY created_at DESC";
-$documentsStmt = $conn->prepare($documentsQuery);
-$documentsStmt->bind_param("i", $applicationId);
-$documentsStmt->execute();
-$documentsResult = $documentsStmt->get_result();
-$documents = [];
-
-while ($doc = $documentsResult->fetch_assoc()) {
-    $documents[] = $doc;
+// Müşteri tarafından yüklenen belgeler (user_documents tablosundan, company_id ile filtrelenmiş)
+$customerDocsQuery = "SELECT id, document_name, document_type, file_path, uploaded_at as created_at 
+                      FROM user_documents 
+                      WHERE user_id = ? AND (company_id = ? OR company_id IS NULL)
+                      ORDER BY uploaded_at DESC";
+$customerDocsStmt = $conn->prepare($customerDocsQuery);
+$customerDocsStmt->bind_param("ii", $application['user_id'], $applicationId);
+$customerDocsStmt->execute();
+$customerDocsResult = $customerDocsStmt->get_result();
+$customerDocuments = [];
+while ($doc = $customerDocsResult->fetch_assoc()) {
+    $customerDocuments[] = $doc;
 }
+
+// Admin tarafından yüklenen belgeler (company_documents tablosundan)
+$adminDocsQuery = "SELECT * FROM company_documents WHERE registration_id = ? ORDER BY created_at DESC";
+$adminDocsStmt = $conn->prepare($adminDocsQuery);
+$adminDocsStmt->bind_param("i", $applicationId);
+$adminDocsStmt->execute();
+$adminDocsResult = $adminDocsStmt->get_result();
+$adminDocuments = [];
+while ($doc = $adminDocsResult->fetch_assoc()) {
+    $adminDocuments[] = $doc;
+}
+
+$documents = array_merge($customerDocuments, $adminDocuments);
 
 // Şirketin ödeme bilgilerini getir
-$paymentsQuery = "SELECT * FROM company_payments WHERE registration_id = ? ORDER BY created_at DESC";
-$paymentsStmt = $conn->prepare($paymentsQuery);
-$paymentsStmt->bind_param("i", $applicationId);
-$paymentsStmt->execute();
-$paymentsResult = $paymentsStmt->get_result();
 $payments = [];
 
-while ($payment = $paymentsResult->fetch_assoc()) {
-    $payments[] = $payment;
+// Önce transactions tablosunu kontrol et
+$checkTable = $conn->query("SHOW TABLES LIKE 'transactions'");
+if ($checkTable && $checkTable->num_rows > 0) {
+    $paymentsQuery = "SELECT * FROM transactions WHERE user_id = ? AND company_id = ? ORDER BY created_at DESC";
+    $paymentsStmt = $conn->prepare($paymentsQuery);
+    $paymentsStmt->bind_param("ii", $application['user_id'], $applicationId);
+    $paymentsStmt->execute();
+    $paymentsResult = $paymentsStmt->get_result();
+    while ($payment = $paymentsResult->fetch_assoc()) {
+        $payments[] = $payment;
+    }
 }
 
-// Şirketin seçtiği hizmetleri getir
-$servicesQuery = "SELECT * FROM company_services WHERE registration_id = ?";
-$servicesStmt = $conn->prepare($servicesQuery);
-$servicesStmt->bind_param("i", $applicationId);
-$servicesStmt->execute();
-$servicesResult = $servicesStmt->get_result();
-$services = $servicesResult->fetch_assoc();
-
+// Eğer transactions'da yoksa, eski yapıdan al
+if (empty($payments) && !empty($application["transaction_id"])) {
+    $payments[] = [
+        "id" => 1,
+        "amount" => $application["final_amount"],
+        "status" => in_array($application["status"], ["paid", "completed", "processing"]) ? "completed" : "pending",
+        "payment_method" => "bank_transfer",
+        "transaction_id" => $application["transaction_id"],
+        "created_at" => $application["created_at"],
+        "notes" => "",
+        "payment_details" => null
+    ];
+}
+$selectedPackages = json_decode($application["selected_packages"] ?? "[]", true) ?: [];
+$services = ["packages" => $selectedPackages, "total_amount" => $application["total_amount"] ?? 0, "final_amount" => $application["final_amount"] ?? 0];
 // Durum güncellemesi için yardımcı fonksiyon
 function updateCompanyStatus($conn, $registrationId) {
     // Belge durumunu kontrol et
@@ -271,26 +316,19 @@ include "header.php";
     <div class="2xl:flex 2xl:space-x-[48px]">
         <div class="w-full">
             <!-- Üst Başlık ve Geri Butonu -->
-            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center">
-                    <a href="admin_orders.php" class="mr-4 inline-flex items-center justify-center rounded-full bg-bgray-100 p-2 hover:bg-bgray-200">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 12H5M12 19l-7-7 7-7"></path>
-                        </svg>
-                    </a>
-                    <div>
-                        <h2 class="text-2xl font-bold text-bgray-900"><?php echo $pageTitle; ?></h2>
-                        <p class="text-sm font-medium text-bgray-600 mt-1">
-                            <?php echo date('d.m.Y H:i', strtotime($application['created_at'])); ?> tarihinde oluşturuldu
-                        </p>
+            <div class="mb-6 rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center space-x-4">
+                        <a href="admin_orders.php" class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 transition">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        </a>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900"><?php echo !empty($application['company_name_1']) ? htmlspecialchars($application['company_name_1']) : 'Başvuru #' . $applicationId; ?></h2>
+                            <p class="text-sm text-gray-500 mt-1">Başvuru #<?php echo $applicationId; ?> • <?php echo date('d.m.Y H:i', strtotime($application['created_at'])); ?></p>
+                        </div>
                     </div>
-                </div>
-                <div class="flex items-center space-x-3">
-                    <button type="button" data-modal-target="statusUpdateModal" class="inline-flex items-center justify-center rounded-md border border-success-500 bg-success-500 px-4 py-2 text-sm font-medium text-white hover:bg-success-600 transition duration-150">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                        </svg>
+                    <button type="button" data-modal-target="statusUpdateModal" class="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:from-blue-600 hover:to-blue-700 transition">
+                        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         Durumu Güncelle
                     </button>
                 </div>
@@ -310,60 +348,512 @@ include "header.php";
             <?php endif; ?>
             
             <!-- Başvuru Durumu Kartı -->
-            <div class="mb-6 w-full rounded-lg bg-white p-6 shadow-sm">
-                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-                    <h3 class="text-lg font-semibold text-bgray-900">Başvuru Durumu</h3>
+            <div class="mb-6 w-full rounded-xl border border-gray-200 bg-gradient-to-br from-white to-gray-50 p-6 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div class="flex items-center space-x-3">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-600">
+                            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900">Başvuru Durumu</h3>
+                    </div>
                     <?php
                     $status = $application['status'] ?? 'pending';
                     $statusClass = isset($statusColors[$status]) ? $statusColors[$status] : 'bg-gray-100 text-gray-800';
                     $statusLabel = isset($statusLabels[$status]) ? $statusLabels[$status] : 'Beklemede';
                     ?>
-                    <span class="inline-block px-4 py-1.5 rounded-full text-sm font-medium <?php echo $statusClass; ?>">
+                    <span class="inline-block px-4 py-2 rounded-full text-sm font-semibold <?php echo $statusClass; ?>">
                         <?php echo $statusLabel; ?>
                     </span>
                 </div>
                 
-                <div class="border-t border-bgray-200 pt-4">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div>
-                            <p class="text-sm text-bgray-600 mb-1">Güncel Adım</p>
-                            <p class="text-base font-medium text-bgray-900">
-                                <?php echo !empty($application['current_step']) ? htmlspecialchars($application['current_step']) : 'Başvuru alındı'; ?>
-                            </p>
-                        </div>
-                        <div>
-                            <p class="text-sm text-bgray-600 mb-1">Tahmini Tamamlanma</p>
-                            <p class="text-base font-medium text-bgray-900">
-                                <?php echo !empty($application['estimated_completion']) ? date('d.m.Y', strtotime($application['estimated_completion'])) : '-'; ?>
-                            </p>
-                        </div>
-                        <div>
-                            <p class="text-sm text-bgray-600 mb-1">Son Güncelleme</p>
-                            <p class="text-base font-medium text-bgray-900">
-                                <?php echo !empty($application['updated_at']) ? date('d.m.Y H:i', strtotime($application['updated_at'])) : '-'; ?>
-                            </p>
-                        </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="rounded-lg bg-white border border-gray-200 p-4">
+                        <p class="text-xs text-gray-500 mb-1">Güncel Adım</p>
+                        <p class="text-sm font-semibold text-gray-900">
+                            <?php echo !empty($application['current_step']) ? htmlspecialchars($application['current_step']) : 'Başvuru alındı'; ?>
+                        </p>
                     </div>
-                    
-                    <?php if (!empty($application['notes'])): ?>
-                    <div class="mt-4 bg-gray-50 p-3 rounded-lg">
-                        <p class="text-sm text-bgray-600 mb-1">Notlar</p>
-                        <p class="text-sm text-bgray-900"><?php echo nl2br(htmlspecialchars($application['notes'])); ?></p>
+                    <div class="rounded-lg bg-white border border-gray-200 p-4">
+                        <p class="text-xs text-gray-500 mb-1">Tahmini Tamamlanma</p>
+                        <p class="text-sm font-semibold text-gray-900">
+                            <?php echo !empty($application['estimated_completion']) ? date('d.m.Y', strtotime($application['estimated_completion'])) : '-'; ?>
+                        </p>
                     </div>
-                    <?php endif; ?>
+                    <div class="rounded-lg bg-white border border-gray-200 p-4">
+                        <p class="text-xs text-gray-500 mb-1">Son Güncelleme</p>
+                        <p class="text-sm font-semibold text-gray-900">
+                            <?php echo !empty($application['updated_at']) ? date('d.m.Y H:i', strtotime($application['updated_at'])) : '-'; ?>
+                        </p>
+                    </div>
                 </div>
+                
+                <?php if (!empty($application['notes'])): ?>
+                <div class="mt-4 rounded-lg bg-blue-50 border border-blue-200 p-4">
+                    <p class="text-xs font-medium text-blue-900 mb-1">Notlar</p>
+                    <p class="text-sm text-blue-800"><?php echo nl2br(htmlspecialchars($application['notes'])); ?></p>
+                </div>
+                <?php endif; ?>
             </div>
 
             <!-- Bu kodu admin_order_detail.php dosyasında "Belgeler Tablosu" başlığının hemen üstüne ekleyin -->
 
+            <!-- Başvuru Bilgileri ve Müşteri Bilgileri -->
+            <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Şirket Bilgileri -->
+                <div class="w-full rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-purple-600">
+                            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900">Şirket Bilgileri</h3>
+                    </div>
+                    <dl class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Şirket Adı</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php echo !empty($application['company_name_1']) ? htmlspecialchars($application['company_name_1']) : '-'; ?>
+                            </dd>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Şirket Türü</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php 
+                                $companyTypes = [
+                                    'llc' => 'LLC',
+                                    'c-corp' => 'C Corporation',
+                                    'other' => 'Diğer'
+                                ];
+                                echo isset($companyTypes[$application['company_type']]) ? 
+                                    $companyTypes[$application['company_type']] : 
+                                    (!empty($application['company_type']) ? ucfirst($application['company_type']) : '-');
+                                ?>
+                            </dd>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Eyalet</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php echo !empty($application['state_code']) ? htmlspecialchars($application['state_code']) : '-'; ?>
+                            </dd>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Ortak Sayısı</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php 
+                                $partnersData = json_decode($application['partners_data'] ?? '[]', true);
+                                echo is_array($partnersData) ? count($partnersData) : '1';
+                                ?>
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+                
+                <!-- Müşteri Bilgileri -->
+                <div class="w-full rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-orange-600">
+                            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900">Müşteri Bilgileri</h3>
+                    </div>
+                    <dl class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Ad Soyad</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php echo htmlspecialchars($application['first_name'] . ' ' . $application['last_name']); ?>
+                            </dd>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">E-posta</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php echo htmlspecialchars($application['email']); ?>
+                            </dd>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Telefon</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php echo htmlspecialchars($application['phone']); ?>
+                            </dd>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <dt class="text-sm font-medium text-bgray-600">Üyelik Tarihi</dt>
+                            <dd class="text-sm font-semibold text-bgray-900">
+                                <?php echo !empty($application['user_created_at']) ? date('d.m.Y', strtotime($application['user_created_at'])) : '-'; ?>
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+            
+            <!-- Hizmet Bilgileri ve Ödeme Detayları -->
+            <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Seçilen Hizmetler -->
+                <div class="w-full rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-600">
+                            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900">Seçilen Hizmetler</h3>
+                    </div>
+                    
+                    <?php if (isset($services['packages']) && count($services['packages']) > 0): ?>
+                    <div class="space-y-3">
+                        <?php foreach ($services['packages'] as $package): ?>
+                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
+                            <span class="text-sm font-medium text-bgray-600"><?php echo htmlspecialchars($package['name'] ?? 'Paket'); ?></span>
+                            <span class="text-sm font-semibold text-bgray-900">$<?php echo number_format($package['price'] ?? 0, 2); ?></span>
+                        </div>
+                        <?php endforeach; ?>
+                        <div class="flex justify-between items-center py-2 font-semibold">
+                            <span class="text-base text-bgray-900">Toplam Tutar</span>
+                            <span class="text-base text-bgray-900">
+                                $<?php echo number_format($services['final_amount'], 2); ?>
+                            </span>
+                        </div>
+                    </div>
+                    <?php else: ?>
+                    <p class="text-center text-sm text-bgray-600 py-4">Henüz paket seçilmemiş.</p>
+                    <?php endif; ?>
+                </div>
+                
+                <!-- Ödeme Bilgileri -->
+                <div class="w-full rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-green-500 to-green-600">
+                                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900">Ödeme Bilgileri</h3>
+                        </div>
+                        <button type="button" data-modal-target="paymentUpdateModal" class="text-sm text-blue-600 hover:text-blue-700 font-medium">
+                            Güncelle
+                        </button>
+                    </div>
+                    
+                    <?php if (count($payments) > 0): ?>
+                    <div class="space-y-4">
+                        <?php foreach ($payments as $index => $payment): ?>
+                        <div class="rounded-lg border <?php echo $index === 0 ? 'border-success-300 bg-success-50' : 'border-bgray-200'; ?> p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-bgray-900">
+                                    <?php echo $payment['payment_method'] === 'credit_card' ? 'Kredi Kartı' : ($payment['payment_method'] === 'bank_transfer' ? 'Banka Transferi' : ucfirst($payment['payment_method'])); ?>
+                                </span>
+                                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                    <?php 
+                                    echo $payment['status'] === 'completed' ? 'bg-green-100 text-green-800' : 
+                                        ($payment['status'] === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                                        ($payment['status'] === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800')); 
+                                    ?>">
+                                    <?php 
+                                    echo $payment['status'] === 'completed' ? 'Tamamlandı' : 
+                                        ($payment['status'] === 'pending' ? 'Beklemede' : 
+                                        ($payment['status'] === 'failed' ? 'Başarısız' : 
+                                        ($payment['status'] === 'refunded' ? 'İade Edildi' : ucfirst($payment['status'])))); 
+                                    ?>
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-sm">
+                                <div>
+                                    <span class="text-bgray-600">Tutar:</span>
+                                    <span class="font-medium text-bgray-900">$<?php echo number_format($payment['amount'], 2); ?></span>
+                                </div>
+                                <div>
+                                    <span class="text-bgray-600">Tarih:</span>
+                                    <span class="font-medium text-bgray-900"><?php echo date('d.m.Y', strtotime($payment['created_at'])); ?></span>
+                                </div>
+                                <?php if (!empty($payment['transaction_id'])): ?>
+                                <div class="col-span-2">
+                                    <span class="text-bgray-600">İşlem ID:</span>
+                                    <span class="font-medium text-bgray-900"><?php echo htmlspecialchars($payment['transaction_id']); ?></span>
+                                </div>
+                                <?php endif; ?>
+                                <?php if (!empty($payment['notes'])): ?>
+                                <div class="col-span-2">
+                                    <span class="text-bgray-600">Notlar:</span>
+                                    <span class="font-medium text-bgray-900"><?php echo htmlspecialchars($payment['notes']); ?></span>
+                                </div>
+                                <?php endif; ?>
+                                <?php 
+                                // Dekont bilgisini kontrol et
+                                $paymentDetails = !empty($payment['payment_details']) ? json_decode($payment['payment_details'], true) : [];
+                                $receiptPath = $paymentDetails['receipt_path'] ?? $paymentDetails['receipt'] ?? $paymentDetails['receipt_url'] ?? null;
+                                if (!empty($receiptPath)): 
+                                ?>
+                                <div class="col-span-2">
+                                    <span class="text-bgray-600">Dekont:</span>
+                                    <div class="mt-2 flex gap-2">
+                                        <a href="../app/<?php echo htmlspecialchars($receiptPath); ?>" target="_blank" class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 text-sm font-medium transition">
+                                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                            Görüntüle
+                                        </a>
+                                        <a href="../app/<?php echo htmlspecialchars($receiptPath); ?>" download class="inline-flex items-center px-3 py-1.5 bg-green-50 text-green-700 rounded-md hover:bg-green-100 text-sm font-medium transition">
+                                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                            İndir
+                                        </a>
+                                    </div>
+                                </div>
+                                <?php endif; ?>
+                            </div>
+                            
+                            <!-- İlk ödeme için güncelleme butonu -->
+                            <?php if ($index === 0 && $payment['status'] !== 'completed'): ?>
+                            <div class="mt-3 pt-3 border-t border-bgray-200">
+                                <form action="" method="POST">
+                                    <input type="hidden" name="registration_id" value="<?php echo $applicationId; ?>">
+                                    <input type="hidden" name="payment_id" value="<?php echo $payment['id']; ?>">
+                                    <input type="hidden" name="payment_status" value="completed">
+                                    <button type="submit" name="update_payment" class="w-full text-sm text-center px-3 py-2 bg-success-500 text-white rounded-md hover:bg-success-600 transition">
+                                        Ödemeyi Onayla
+                                    </button>
+                                </form>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php else: ?>
+                    <p class="text-center text-sm text-bgray-600 py-4">Ödeme bilgisi bulunamadı.</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+            
+            <!-- Belgeler Tablosu -->
+            <div class="mb-6 w-full rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center space-x-3">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-yellow-500 to-yellow-600">
+                            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900">Yüklenen Belgeler</h3>
+                    </div>
+                    <a href="#document-upload" class="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-green-500 to-green-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:from-green-600 hover:to-green-700 transition">
+                        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Yeni Belge Yükle
+                    </a>
+                </div>
+                
+                <!-- Tabs -->
+                <div class="mb-4 border-b border-gray-200">
+                    <nav class="flex space-x-4">
+                        <button type="button" onclick="switchTab('customer')" id="tab-customer" class="tab-button active px-4 py-2 text-sm font-medium border-b-2 border-blue-500 text-blue-600">
+                            Müşteri Belgeleri (<?php echo count($customerDocuments); ?>)
+                        </button>
+                        <button type="button" onclick="switchTab('admin')" id="tab-admin" class="tab-button px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                            Yüklediğim Belgeler (<?php echo count($adminDocuments); ?>)
+                        </button>
+                    </nav>
+                </div>
+                
+                <!-- Customer Documents Tab -->
+                <div id="content-customer" class="tab-content">
+                    <?php if (count($customerDocuments) > 0): ?>
+                    <table class="w-full table-auto">
+                        <thead>
+                            <tr class="border-b border-bgray-300 pb-[14px]">
+                                <th class="min-w-[250px] py-4 text-left text-base font-medium text-bgray-600 pl-0">Belge Adı</th>
+                                <th class="min-w-[150px] py-4 text-left text-base font-medium text-bgray-600">Belge Türü</th>
+                                <th class="min-w-[120px] py-4 text-left text-base font-medium text-bgray-600">Durum</th>
+                                <th class="min-w-[120px] py-4 text-left text-base font-medium text-bgray-600">Yükleme Tarihi</th>
+                                <th class="min-w-[150px] py-4 text-right text-base font-medium text-bgray-600 pr-0">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($customerDocuments as $document): ?>
+                            <tr class="border-b border-bgray-300 last:border-b-0" data-doc-id="<?php echo $document['id']; ?>">
+                                <td class="py-4 pl-0">
+                                    <div class="flex items-center gap-3">
+                                        <?php
+                                        // Belge tipine göre icon seç
+                                        $fileExtension = pathinfo($document['file_path'], PATHINFO_EXTENSION);
+                                        $iconClass = 'text-gray-400';
+                                        
+                                        if (in_array(strtolower($fileExtension), ['pdf'])) {
+                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
+                                        } elseif (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png'])) {
+                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>';
+                                        } elseif (in_array(strtolower($fileExtension), ['doc', 'docx'])) {
+                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>';
+                                        } else {
+                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>';
+                                        }
+                                        
+                                        echo $iconHtml;
+                                        ?>
+                                        <div>
+                                            <h5 class="font-medium text-bgray-900"><?php echo htmlspecialchars($document['document_name']); ?></h5>
+                                            <span class="text-sm text-bgray-500"><?php echo strtoupper($fileExtension); ?> Dosyası</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4">
+                                    <div class="text-base text-bgray-900">
+                                        <?php
+                                        $docTypes = [
+                                            'identity' => 'Kimlik Belgesi',
+                                            'address_proof' => 'Adres Kanıtı',
+                                            'company_formation' => 'Şirket Kuruluş',
+                                            'tax' => 'Vergi Belgesi',
+                                            'bank_info' => 'Banka Bilgileri',
+                                            'other' => 'Diğer'
+                                        ];
+                                        echo isset($docTypes[$document['document_type']]) ? $docTypes[$document['document_type']] : ucfirst($document['document_type']);
+                                        ?>
+                                    </div>
+                                </td>
+                                <td class="py-4 status-cell">
+                                    <?php
+                                    $docStatus = $document['status'] ?? 'pending';
+                                    $statusClasses = [
+                                        'approved' => 'bg-green-100 text-green-800',
+                                        'rejected' => 'bg-red-100 text-red-800',
+                                        'pending' => 'bg-yellow-100 text-yellow-800'
+                                    ];
+                                    $statusLabels = [
+                                        'approved' => 'Onaylandı',
+                                        'rejected' => 'Reddedildi',
+                                        'pending' => 'İncelemede'
+                                    ];
+                                    ?>
+                                    <span class="inline-block px-3 py-1 rounded-full text-xs font-medium <?php echo $statusClasses[$docStatus] ?? 'bg-gray-100 text-gray-800'; ?>">
+                                        <?php echo $statusLabels[$docStatus] ?? 'Yüklendi'; ?>
+                                    </span>
+                                </td>
+                                <td class="py-4">
+                                    <span class="text-base text-bgray-900">
+                                        <?php echo date('d.m.Y', strtotime($document['created_at'])); ?>
+                                    </span>
+                                </td>
+                                <td class="py-4 text-right actions-cell">
+                                    <div class="flex justify-end items-center space-x-2">
+                                        <a href="../app/<?php echo htmlspecialchars($document['file_path']); ?>" target="_blank" class="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-blue-50 text-blue-600 text-sm font-medium hover:bg-blue-100 transition duration-150">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                            </svg>
+                                            Görüntüle
+                                        </a>
+                                        <?php if (($document['status'] ?? 'pending') !== 'approved'): ?>
+                                        <button type="button" onclick="openApproveModal(<?php echo $document['id']; ?>, '<?php echo htmlspecialchars($document['document_name'], ENT_QUOTES); ?>', '<?php echo isset($docTypes[$document['document_type']]) ? $docTypes[$document['document_type']] : ucfirst($document['document_type']); ?>', '<?php echo date('d.m.Y', strtotime($document['created_at'])); ?>')" class="approve-btn inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-green-50 text-green-600 text-sm font-medium hover:bg-green-100 transition duration-150">
+                                            <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            Onayla
+                                        </button>
+                                        <?php endif; ?>
+                                        <?php if (($document['status'] ?? 'pending') === 'pending'): ?>
+                                        <button type="button" onclick="openRejectModal(<?php echo $document['id']; ?>, '<?php echo htmlspecialchars($document['document_name'], ENT_QUOTES); ?>', '<?php echo isset($docTypes[$document['document_type']]) ? $docTypes[$document['document_type']] : ucfirst($document['document_type']); ?>', '<?php echo date('d.m.Y', strtotime($document['created_at'])); ?>')" class="reject-btn inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-orange-50 text-orange-600 text-sm font-medium hover:bg-orange-100 transition duration-150">
+                                            <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            Reddet
+                                        </button>
+                                        <?php endif; ?>
+                                        <button type="button" onclick="openDeleteModal(<?php echo $document['id']; ?>, '<?php echo htmlspecialchars($document['document_name'], ENT_QUOTES); ?>', '<?php echo isset($docTypes[$document['document_type']]) ? $docTypes[$document['document_type']] : ucfirst($document['document_type']); ?>', '<?php echo date('d.m.Y', strtotime($document['created_at'])); ?>')" class="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-red-50 text-red-600 text-sm font-medium hover:bg-red-100 transition duration-150">
+                                            <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            Sil
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <?php else: ?>
+                    <div class="py-12 text-center">
+                        <svg class="h-16 w-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <p class="text-sm text-gray-600">Müşteri henüz belge yüklememiş.</p>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                
+                <!-- Admin Documents Tab -->
+                <div id="content-admin" class="tab-content hidden">
+                    <?php if (count($adminDocuments) > 0): ?>
+                    <table class="w-full table-auto">
+                        <thead>
+                            <tr class="border-b border-bgray-300 pb-[14px]">
+                                <th class="min-w-[250px] py-4 text-left text-base font-medium text-bgray-600 pl-0">Belge Adı</th>
+                                <th class="min-w-[150px] py-4 text-left text-base font-medium text-bgray-600">Belge Türü</th>
+                                <th class="min-w-[120px] py-4 text-left text-base font-medium text-bgray-600">Yükleme Tarihi</th>
+                                <th class="min-w-[150px] py-4 text-right text-base font-medium text-bgray-600 pr-0">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($adminDocuments as $document): ?>
+                            <tr class="border-b border-bgray-300 last:border-b-0">
+                                <td class="py-4 pl-0">
+                                    <div class="flex items-center gap-3">
+                                        <?php
+                                        $fileExtension = pathinfo($document['file_path'], PATHINFO_EXTENSION);
+                                        if (in_array(strtolower($fileExtension), ['pdf'])) {
+                                            echo '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
+                                        } elseif (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png'])) {
+                                            echo '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>';
+                                        } else {
+                                            echo '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>';
+                                        }
+                                        ?>
+                                        <div>
+                                            <h5 class="font-medium text-bgray-900"><?php echo htmlspecialchars($document['document_name']); ?></h5>
+                                            <span class="text-sm text-bgray-500"><?php echo strtoupper($fileExtension); ?> Dosyası</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4">
+                                    <?php
+                                    $docTypes = ['identity' => 'Kimlik Belgesi', 'address_proof' => 'Adres Kanıtı', 'company_formation' => 'Şirket Kuruluş', 'tax' => 'Vergi Belgesi', 'bank_info' => 'Banka Bilgileri', 'other' => 'Diğer'];
+                                    echo isset($docTypes[$document['document_type']]) ? $docTypes[$document['document_type']] : ucfirst($document['document_type']);
+                                    ?>
+                                </td>
+                                <td class="py-4"><?php echo date('d.m.Y', strtotime($document['created_at'])); ?></td>
+                                <td class="py-4 text-right">
+                                    <div class="flex justify-end items-center space-x-3">
+                                        <a href="<?php echo htmlspecialchars($document['file_path']); ?>" target="_blank" class="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-blue-50 text-blue-600 text-sm font-medium hover:bg-blue-100 transition">
+                                            <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                            Görüntüle
+                                        </a>
+                                        <a href="<?php echo htmlspecialchars($document['file_path']); ?>" download class="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-green-50 text-green-600 text-sm font-medium hover:bg-green-100 transition">
+                                            <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                            İndir
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <?php else: ?>
+                    <div class="py-12 text-center">
+                        <svg class="h-16 w-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <p class="text-sm text-gray-600">Henüz müşteri için belge yüklememişsiniz.</p>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        
+        <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-500', 'text-blue-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById('tab-' + tab).classList.add('active', 'border-blue-500', 'text-blue-600');
+            document.getElementById('tab-' + tab).classList.remove('border-transparent', 'text-gray-500');
+            document.getElementById('content-' + tab).classList.remove('hidden');
+        }
+        </script>
 <!-- Belge Yükleme Kartı -->
-<div class="mb-6 w-full rounded-lg bg-white p-6 shadow-sm">
-    <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-semibold text-bgray-900">Yeni Belge Yükle</h3>
+<div id="document-upload" class="mb-6 w-full rounded-xl border border-gray-200 bg-white p-6 shadow-lg">
+    <div class="flex items-center space-x-3 mb-4">
+        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-green-500 to-green-600">
+            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+        </div>
+        <h3 class="text-lg font-semibold text-gray-900">Yeni Belge Yükle</h3>
     </div>
     
     <form action="admin_document_upload.php" method="POST" enctype="multipart/form-data" class="space-y-4">
         <input type="hidden" name="registration_id" value="<?php echo $applicationId; ?>">
+        <input type="hidden" name="user_id" value="<?php echo $application['user_id']; ?>">
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Belge Adı -->
@@ -457,363 +947,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
             
-            <!-- Başvuru Bilgileri ve Müşteri Bilgileri -->
-            <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Şirket Bilgileri -->
-                <div class="w-full rounded-lg bg-white p-6 shadow-sm">
-                    <h3 class="text-lg font-semibold text-bgray-900 mb-4">Şirket Bilgileri</h3>
-                    <dl class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Şirket Adı</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo !empty($application['company_name']) ? htmlspecialchars($application['company_name']) : '-'; ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Şirket Türü</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php 
-                                $companyTypes = [
-                                    'llc' => 'LLC',
-                                    'c-corp' => 'C Corporation',
-                                    'other' => 'Diğer'
-                                ];
-                                echo isset($companyTypes[$application['company_type']]) ? 
-                                    $companyTypes[$application['company_type']] : 
-                                    (!empty($application['company_type']) ? ucfirst($application['company_type']) : '-');
-                                ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Eyalet</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php 
-                                $states = [
-                                    'delaware' => 'Delaware',
-                                    'wyoming' => 'Wyoming',
-                                    'nevada' => 'Nevada'
-                                ];
-                                echo isset($states[$application['state']]) ? 
-                                    $states[$application['state']] : 
-                                    (!empty($application['state']) ? ucfirst($application['state']) : '-');
-                                ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Ortak Sayısı</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo !empty($application['partner_count']) ? $application['partner_count'] : '1'; ?>
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-                
-                <!-- Müşteri Bilgileri -->
-                <div class="w-full rounded-lg bg-white p-6 shadow-sm">
-                    <h3 class="text-lg font-semibold text-bgray-900 mb-4">Müşteri Bilgileri</h3>
-                    <dl class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Ad Soyad</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo htmlspecialchars($application['first_name'] . ' ' . $application['last_name']); ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">E-posta</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo htmlspecialchars($application['email']); ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Telefon</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo htmlspecialchars($application['phone']); ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Doğum Tarihi</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo date('d.m.Y', strtotime($application['birth_date'])); ?>
-                            </dd>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <dt class="text-sm font-medium text-bgray-600">Üyelik Tarihi</dt>
-                            <dd class="text-sm font-semibold text-bgray-900">
-                                <?php echo !empty($application['user_created_at']) ? date('d.m.Y', strtotime($application['user_created_at'])) : '-'; ?>
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
-            
-            <!-- Hizmet Bilgileri ve Ödeme Detayları -->
-            <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Seçilen Hizmetler -->
-                <div class="w-full rounded-lg bg-white p-6 shadow-sm">
-                    <h3 class="text-lg font-semibold text-bgray-900 mb-4">Seçilen Hizmetler</h3>
-                    
-                    <?php if (isset($services) && !empty($services)): ?>
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">Vergi Paketi</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['tax_package'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">ITIN Servisi</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['itin_service'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">EIN Başvurusu</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['ein_application'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">Express ITIN</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['express_itin'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">Adres Paketi</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['address_package'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">Danışmanlık Hizmeti</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['consulting_service'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">FINCEN/BOI Raporu</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                <?php echo $services['fincen_boi_report'] ? 'Evet' : 'Hayır'; ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 border-b border-bgray-200">
-                            <span class="text-sm font-medium text-bgray-600">Eyalet Ücreti</span>
-                            <span class="text-sm font-semibold text-bgray-900">
-                                $<?php echo number_format($services['state_fee'], 2); ?>
-                            </span>
-                        </div>
-                        <div class="flex justify-between items-center py-2 font-semibold">
-                            <span class="text-base text-bgray-900">Toplam Tutar</span>
-                            <span class="text-base text-bgray-900">
-                                $<?php echo number_format($services['total_amount'], 2); ?>
-                            </span>
-                        </div>
-                    </div>
-                    <?php else: ?>
-                    <p class="text-center text-sm text-bgray-600 py-4">Hizmet bilgisi bulunamadı.</p>
-                    <?php endif; ?>
-                </div>
-                
-                <!-- Ödeme Bilgileri -->
-                <div class="w-full rounded-lg bg-white p-6 shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg font-semibold text-bgray-900">Ödeme Bilgileri</h3>
-                        <button type="button" data-modal-target="paymentUpdateModal" class="text-sm text-success-600 hover:text-success-700 font-medium">
-                            Ödeme Durumunu Güncelle
-                        </button>
-                    </div>
-                    
-                    <?php if (count($payments) > 0): ?>
-                    <div class="space-y-4">
-                        <?php foreach ($payments as $index => $payment): ?>
-                        <div class="rounded-lg border <?php echo $index === 0 ? 'border-success-300 bg-success-50' : 'border-bgray-200'; ?> p-4">
-                            <div class="flex justify-between items-center mb-2">
-                                <span class="text-sm font-medium text-bgray-900">
-                                    <?php echo $payment['payment_method'] === 'credit_card' ? 'Kredi Kartı' : ($payment['payment_method'] === 'bank_transfer' ? 'Banka Transferi' : ucfirst($payment['payment_method'])); ?>
-                                </span>
-                                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium 
-                                    <?php 
-                                    echo $payment['status'] === 'completed' ? 'bg-green-100 text-green-800' : 
-                                        ($payment['status'] === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
-                                        ($payment['status'] === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800')); 
-                                    ?>">
-                                    <?php 
-                                    echo $payment['status'] === 'completed' ? 'Tamamlandı' : 
-                                        ($payment['status'] === 'pending' ? 'Beklemede' : 
-                                        ($payment['status'] === 'failed' ? 'Başarısız' : 
-                                        ($payment['status'] === 'refunded' ? 'İade Edildi' : ucfirst($payment['status'])))); 
-                                    ?>
-                                </span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2 text-sm">
-                                <div>
-                                    <span class="text-bgray-600">Tutar:</span>
-                                    <span class="font-medium text-bgray-900">$<?php echo number_format($payment['amount'], 2); ?></span>
-                                </div>
-                                <div>
-                                    <span class="text-bgray-600">Tarih:</span>
-                                    <span class="font-medium text-bgray-900"><?php echo date('d.m.Y', strtotime($payment['created_at'])); ?></span>
-                                </div>
-                                <?php if (!empty($payment['transaction_id'])): ?>
-                                <div class="col-span-2">
-                                    <span class="text-bgray-600">İşlem ID:</span>
-                                    <span class="font-medium text-bgray-900"><?php echo htmlspecialchars($payment['transaction_id']); ?></span>
-                                </div>
-                                <?php endif; ?>
-                                <?php if (!empty($payment['notes'])): ?>
-                                <div class="col-span-2">
-                                    <span class="text-bgray-600">Notlar:</span>
-                                    <span class="font-medium text-bgray-900"><?php echo htmlspecialchars($payment['notes']); ?></span>
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                            
-                            <!-- İlk ödeme için güncelleme butonu -->
-                            <?php if ($index === 0 && $payment['status'] !== 'completed'): ?>
-                            <div class="mt-3 pt-3 border-t border-bgray-200">
-                                <form action="" method="POST">
-                                    <input type="hidden" name="registration_id" value="<?php echo $applicationId; ?>">
-                                    <input type="hidden" name="payment_id" value="<?php echo $payment['id']; ?>">
-                                    <input type="hidden" name="payment_status" value="completed">
-                                    <button type="submit" name="update_payment" class="w-full text-sm text-center px-3 py-2 bg-success-500 text-white rounded-md hover:bg-success-600 transition">
-                                        Ödemeyi Onayla
-                                    </button>
-                                </form>
-                            </div>
-                            <?php endif; ?>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php else: ?>
-                    <p class="text-center text-sm text-bgray-600 py-4">Ödeme bilgisi bulunamadı.</p>
-                    <?php endif; ?>
-                </div>
-            </div>
-            
-            <!-- Belgeler Tablosu -->
-            <div class="mb-6 w-full rounded-lg bg-white px-[24px] py-[20px] shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-bgray-900">Yüklenen Belgeler</h3>
-                </div>
-                
-                <div class="max-w-full overflow-x-auto">
-                    <?php if (count($documents) > 0): ?>
-                    <table class="w-full table-auto">
-                        <thead>
-                            <tr class="border-b border-bgray-300 pb-[14px]">
-                                <th class="min-w-[250px] py-4 text-left text-base font-medium text-bgray-600 pl-0">Belge Adı</th>
-                                <th class="min-w-[150px] py-4 text-left text-base font-medium text-bgray-600">Belge Türü</th>
-                                <th class="min-w-[120px] py-4 text-left text-base font-medium text-bgray-600">Durum</th>
-                                <th class="min-w-[120px] py-4 text-left text-base font-medium text-bgray-600">Yükleme Tarihi</th>
-                                <th class="min-w-[150px] py-4 text-right text-base font-medium text-bgray-600 pr-0">İşlemler</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($documents as $document): ?>
-                            <tr class="border-b border-bgray-300 last:border-b-0">
-                                <td class="py-4 pl-0">
-                                    <div class="flex items-center gap-3">
-                                        <?php
-                                        // Belge tipine göre icon seç
-                                        $fileExtension = pathinfo($document['file_path'], PATHINFO_EXTENSION);
-                                        $iconClass = 'text-gray-400';
-                                        
-                                        if (in_array(strtolower($fileExtension), ['pdf'])) {
-                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
-                                        } elseif (in_array(strtolower($fileExtension), ['jpg', 'jpeg', 'png'])) {
-                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>';
-                                        } elseif (in_array(strtolower($fileExtension), ['doc', 'docx'])) {
-                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>';
-                                        } else {
-                                            $iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ' . $iconClass . '" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>';
-                                        }
-                                        
-                                        echo $iconHtml;
-                                        ?>
-                                        <div>
-                                            <h5 class="font-medium text-bgray-900"><?php echo htmlspecialchars($document['document_name']); ?></h5>
-                                            <span class="text-sm text-bgray-500"><?php echo strtoupper($fileExtension); ?> Dosyası</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="py-4">
-                                    <div class="text-base text-bgray-900">
-                                        <?php
-                                        $docTypes = [
-                                            'identity' => 'Kimlik Belgesi',
-                                            'address_proof' => 'Adres Kanıtı',
-                                            'company_formation' => 'Şirket Kuruluş',
-                                            'tax' => 'Vergi Belgesi',
-                                            'bank_info' => 'Banka Bilgileri',
-                                            'other' => 'Diğer'
-                                        ];
-                                        echo isset($docTypes[$document['document_type']]) ? $docTypes[$document['document_type']] : ucfirst($document['document_type']);
-                                        ?>
-                                    </div>
-                                </td>
-                                <td class="py-4">
-                                    <?php
-                                    $statusClasses = [
-                                        'pending' => 'bg-yellow-100 text-yellow-800',
-                                        'approved' => 'bg-green-100 text-green-800',
-                                        'rejected' => 'bg-red-100 text-red-800'
-                                    ];
-                                    
-                                    $statusLabel = isset($documentStatusLabels[$document['status']]) ? $documentStatusLabels[$document['status']] : ucfirst($document['status']);
-                                    $statusClass = isset($statusClasses[$document['status']]) ? $statusClasses[$document['status']] : 'bg-gray-100 text-gray-800';
-                                    ?>
-                                    <span class="inline-block px-3 py-1 rounded-full text-xs font-medium <?php echo $statusClass; ?>">
-                                        <?php echo $statusLabel; ?>
-                                    </span>
-                                </td>
-                                <td class="py-4">
-                                    <span class="text-base text-bgray-900">
-                                        <?php echo date('d.m.Y', strtotime($document['created_at'])); ?>
-                                    </span>
-                                </td>
-                                <td class="py-4 text-right">
-                                    <div class="flex justify-end items-center space-x-3">
-                                        <a href="../app/<?php echo htmlspecialchars($document['file_path']); ?>" target="_blank" class="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-info-50 text-info-500 text-sm font-medium hover:bg-info-100 transition duration-150">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                            </svg>
-                                            Görüntüle
-                                        </a>
-                                        
-                                        <?php if ($document['status'] === 'pending'): ?>
-                                        <button type="button" data-document-id="<?php echo $document['id']; ?>" data-document-name="<?php echo htmlspecialchars($document['document_name']); ?>" class="approve-document inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-success-50 text-success-500 text-sm font-medium hover:bg-success-100 transition duration-150">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Onayla
-                                        </button>
-                                        
-                                        <button type="button" data-document-id="<?php echo $document['id']; ?>" data-document-name="<?php echo htmlspecialchars($document['document_name']); ?>" class="reject-document inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-red-50 text-red-500 text-sm font-medium hover:bg-red-100 transition duration-150">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                            Reddet
-                                        </button>
-                                        <?php endif; ?>
-                                    </div>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                    <?php else: ?>
-                    <div class="py-20 text-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto text-gray-400 mb-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <h3 class="text-xl font-bold text-gray-900 mb-2">Henüz belge yüklenmemiş</h3>
-                        <p class="text-gray-600 mb-6">Müşteri henüz belge yüklememiş veya tüm belgeler silinmiş.</p>
-                    </div>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
     </div>
     
     <!-- Durum Güncelleme Modal -->
@@ -943,36 +1076,35 @@ document.addEventListener('DOMContentLoaded', function() {
     <div id="documentApproveModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
         <div class="bg-white rounded-lg w-full max-w-md mx-4 md:mx-auto">
             <div class="flex justify-between items-center px-6 py-4 border-b">
-                <h3 class="text-lg font-semibold text-gray-900">Belgeyi Onayla</h3>
-                <button type="button" class="close-modal text-gray-400 hover:text-gray-500">
+                <h3 class="text-lg font-semibold text-gray-900">Onaylamak istediğinize emin misiniz?</h3>
+                <button type="button" onclick="closeApproveModal()" class="text-gray-400 hover:text-gray-500">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
             
-            <form action="" method="POST" class="p-6">
+            <form id="approveForm" class="p-6">
                 <input type="hidden" name="document_id" id="approve_document_id">
                 <input type="hidden" name="document_status" value="approved">
+                <input type="hidden" name="update_document" value="1">
                 
-                <div>
-                    <p class="text-gray-700 mb-4">
-                        "<span id="approve_document_name" class="font-medium"></span>" belgesini onaylamak istediğinize emin misiniz?
-                    </p>
-                    
-                    <div>
-                        <label for="approve_notes" class="block text-sm font-medium text-gray-700 mb-1">Notlar (Opsiyonel)</label>
-                        <textarea id="approve_notes" name="notes" rows="2" class="w-full rounded-lg border border-bgray-200 p-3 text-base focus:border-success-300 focus:ring-0" placeholder="Belge ile ilgili notlar"></textarea>
+                <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div class="text-gray-600">Ad:</div>
+                        <div class="font-medium text-gray-900" id="approve_doc_name"></div>
+                        <div class="text-gray-600">Tür:</div>
+                        <div class="font-medium text-gray-900" id="approve_doc_type"></div>
+                        <div class="text-gray-600">Tarih:</div>
+                        <div class="font-medium text-gray-900" id="approve_doc_date"></div>
                     </div>
                 </div>
                 
                 <div class="mt-6 flex justify-end space-x-3">
-                    <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-500">
+                    <button type="button" onclick="closeApproveModal()" class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-300 rounded-md" autofocus>
                         İptal
                     </button>
-                    <button type="submit" name="update_document" class="px-4 py-2 bg-success-500 text-white text-sm font-medium rounded-md hover:bg-success-600 focus:outline-none" style="
-    background-color: darkseagreen;
-">
+                    <button type="button" onclick="submitApprove()" id="approveBtn" class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 focus:outline-none">
                         Onayla
                     </button>
                 </div>
@@ -984,8 +1116,53 @@ document.addEventListener('DOMContentLoaded', function() {
     <div id="documentRejectModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
         <div class="bg-white rounded-lg w-full max-w-md mx-4 md:mx-auto">
             <div class="flex justify-between items-center px-6 py-4 border-b">
-                <h3 class="text-lg font-semibold text-gray-900">Belgeyi Reddet</h3>
-                <button type="button" class="close-modal text-gray-400 hover:text-gray-500">
+                <h3 class="text-lg font-semibold text-gray-900">Reddetmek istediğinize emin misiniz?</h3>
+                <button type="button" onclick="closeRejectModal()" class="text-gray-400 hover:text-gray-500">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="rejectForm" class="p-6">
+                <input type="hidden" name="document_id" id="reject_document_id">
+                <input type="hidden" name="document_status" value="rejected">
+                <input type="hidden" name="update_document" value="1">
+                
+                <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div class="text-gray-600">Ad:</div>
+                        <div class="font-medium text-gray-900" id="reject_doc_name"></div>
+                        <div class="text-gray-600">Tür:</div>
+                        <div class="font-medium text-gray-900" id="reject_doc_type"></div>
+                        <div class="text-gray-600">Tarih:</div>
+                        <div class="font-medium text-gray-900" id="reject_doc_date"></div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="reject_notes" class="block text-sm font-medium text-gray-700 mb-1">Reddetme nedeni</label>
+                    <textarea id="reject_notes" name="notes" rows="3" class="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-red-300 focus:ring-0" placeholder="İsteğe bağlı açıklama…"></textarea>
+                </div>
+                
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeRejectModal()" class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-300 rounded-md" autofocus>
+                        İptal
+                    </button>
+                    <button type="button" onclick="submitReject()" id="rejectBtn" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 focus:outline-none">
+                        Reddet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Belge Silme Modal -->
+    <div id="documentDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg w-full max-w-md mx-4 md:mx-auto">
+            <div class="flex justify-between items-center px-6 py-4 border-b">
+                <h3 class="text-lg font-semibold text-gray-900">Bu belgeyi silmek istediğinize emin misiniz?</h3>
+                <button type="button" onclick="closeDeleteModal()" class="text-gray-400 hover:text-gray-500">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -993,26 +1170,26 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             
             <form action="" method="POST" class="p-6">
-                <input type="hidden" name="document_id" id="reject_document_id">
-                <input type="hidden" name="document_status" value="rejected">
+                <input type="hidden" name="document_id" id="delete_document_id">
                 
-                <div>
-                    <p class="text-gray-700 mb-4">
-                        "<span id="reject_document_name" class="font-medium"></span>" belgesini reddetmek istediğinize emin misiniz?
-                    </p>
-                    
-                    <div>
-                        <label for="reject_notes" class="block text-sm font-medium text-gray-700 mb-1">Red Nedeni <span class="text-red-500">*</span></label>
-                        <textarea id="reject_notes" name="notes" rows="3" required class="w-full rounded-lg border border-bgray-200 p-3 text-base focus:border-success-300 focus:ring-0" placeholder="Belgenin reddedilme nedeni"></textarea>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                    <p class="text-sm text-red-800 mb-3">⚠️ Bu işlem geri alınamaz. Belge kalıcı olarak silinecektir.</p>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div class="text-gray-600">Ad:</div>
+                        <div class="font-medium text-gray-900" id="delete_doc_name"></div>
+                        <div class="text-gray-600">Tür:</div>
+                        <div class="font-medium text-gray-900" id="delete_doc_type"></div>
+                        <div class="text-gray-600">Tarih:</div>
+                        <div class="font-medium text-gray-900" id="delete_doc_date"></div>
                     </div>
                 </div>
                 
                 <div class="mt-6 flex justify-end space-x-3">
-                    <button type="button" class="close-modal px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-500">
+                    <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-300 rounded-md" autofocus>
                         İptal
                     </button>
-                    <button type="submit" name="update_document" class="px-4 py-2 bg-red-500 text-white text-sm font-medium rounded-md hover:bg-red-600 focus:outline-none" style="background-color: indianred;">
-                        Reddet
+                    <button type="submit" name="delete_document" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 focus:outline-none">
+                        Belgeyi Sil
                     </button>
                 </div>
             </form>
@@ -1020,12 +1197,150 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 
 <script>
-// Modal işlemleri
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+    toast.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+function updateDocumentRow(docId, status) {
+    const row = document.querySelector(`tr[data-doc-id="${docId}"]`);
+    if (!row) return;
+    
+    // Update status badge
+    const statusCell = row.querySelector('.status-cell');
+    if (statusCell) {
+        const badges = {
+            'approved': '<span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Onaylandı</span>',
+            'rejected': '<span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">Reddedildi</span>',
+            'pending': '<span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">İncelemede</span>'
+        };
+        statusCell.innerHTML = badges[status] || badges['pending'];
+    }
+    
+    // Update action buttons
+    const actionsCell = row.querySelector('.actions-cell');
+    if (actionsCell) {
+        const approveBtn = actionsCell.querySelector('.approve-btn');
+        const rejectBtn = actionsCell.querySelector('.reject-btn');
+        
+        if (status === 'approved') {
+            if (approveBtn) approveBtn.remove();
+            if (rejectBtn) rejectBtn.remove();
+        } else if (status === 'rejected') {
+            if (rejectBtn) rejectBtn.remove();
+        }
+    }
+}
+
+function submitApprove() {
+    const btn = document.getElementById('approveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Yükleniyor...';
+    
+    const formData = new FormData(document.getElementById('approveForm'));
+    
+    fetch('', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.text())
+    .then(() => {
+        const docId = document.getElementById('approve_document_id').value;
+        updateDocumentRow(docId, 'approved');
+        closeApproveModal();
+        showToast('Belge onaylandı.');
+        btn.disabled = false;
+        btn.textContent = 'Onayla';
+    })
+    .catch(error => {
+        showToast('Hata oluştu.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Onayla';
+    });
+}
+
+function submitReject() {
+    const btn = document.getElementById('rejectBtn');
+    btn.disabled = true;
+    btn.textContent = 'Yükleniyor...';
+    
+    const formData = new FormData(document.getElementById('rejectForm'));
+    
+    fetch('', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.text())
+    .then(() => {
+        const docId = document.getElementById('reject_document_id').value;
+        updateDocumentRow(docId, 'rejected');
+        closeRejectModal();
+        showToast('Belge reddedildi.');
+        btn.disabled = false;
+        btn.textContent = 'Reddet';
+    })
+    .catch(error => {
+        showToast('Hata oluştu.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Reddet';
+    });
+}
+
+function openApproveModal(id, name, type, date) {
+    document.getElementById('approve_document_id').value = id;
+    document.getElementById('approve_doc_name').textContent = name;
+    document.getElementById('approve_doc_type').textContent = type;
+    document.getElementById('approve_doc_date').textContent = date;
+    document.getElementById('documentApproveModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.querySelector('#documentApproveModal button[autofocus]')?.focus(), 100);
+}
+
+function closeApproveModal() {
+    document.getElementById('documentApproveModal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+function openRejectModal(id, name, type, date) {
+    document.getElementById('reject_document_id').value = id;
+    document.getElementById('reject_doc_name').textContent = name;
+    document.getElementById('reject_doc_type').textContent = type;
+    document.getElementById('reject_doc_date').textContent = date;
+    document.getElementById('reject_notes').value = '';
+    document.getElementById('documentRejectModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.querySelector('#documentRejectModal button[autofocus]')?.focus(), 100);
+}
+
+function closeRejectModal() {
+    document.getElementById('documentRejectModal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+function openDeleteModal(id, name, type, date) {
+    document.getElementById('delete_document_id').value = id;
+    document.getElementById('delete_doc_name').textContent = name;
+    document.getElementById('delete_doc_type').textContent = type;
+    document.getElementById('delete_doc_date').textContent = date;
+    document.getElementById('documentDeleteModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.querySelector('#documentDeleteModal button[autofocus]')?.focus(), 100);
+}
+
+function closeDeleteModal() {
+    document.getElementById('documentDeleteModal').classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
 document.addEventListener('DOMContentLoaded', function() {
-    // Tüm modaller için kapatma işlevi
     function setupModal(triggerSelector, modalId) {
         const triggers = document.querySelectorAll(triggerSelector);
         const modal = document.getElementById(modalId);
+        if (!modal) return;
         const closeButtons = modal.querySelectorAll('.close-modal');
         
         triggers.forEach(trigger => {
@@ -1042,7 +1357,6 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
         
-        // Modal dışına tıklama
         modal.addEventListener('click', function(e) {
             if (e.target === modal) {
                 modal.classList.add('hidden');
@@ -1051,68 +1365,40 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Durum güncelleme modalı
     setupModal('[data-modal-target="statusUpdateModal"]', 'statusUpdateModal');
-    
-    // Ödeme güncelleme modalı
     setupModal('[data-modal-target="paymentUpdateModal"]', 'paymentUpdateModal');
     
-    // Belge onaylama modalı
-    const approveButtons = document.querySelectorAll('.approve-document');
-    const approveModal = document.getElementById('documentApproveModal');
-    
-    approveButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            const documentId = button.getAttribute('data-document-id');
-            const documentName = button.getAttribute('data-document-name');
-            
-            document.getElementById('approve_document_id').value = documentId;
-            document.getElementById('approve_document_name').textContent = documentName;
-            
-            approveModal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        });
+    // ESC key handler
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeApproveModal();
+            closeRejectModal();
+            closeDeleteModal();
+        }
     });
     
-    // Belge reddetme modalı
-    const rejectButtons = document.querySelectorAll('.reject-document');
-    const rejectModal = document.getElementById('documentRejectModal');
-    
-    rejectButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            const documentId = button.getAttribute('data-document-id');
-            const documentName = button.getAttribute('data-document-name');
-            
-            document.getElementById('reject_document_id').value = documentId;
-            document.getElementById('reject_document_name').textContent = documentName;
-            
-            rejectModal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        });
-    });
-    
-    // Belge modallarının kapatma butonları
-    const documentCloseButtons = document.querySelectorAll('#documentApproveModal .close-modal, #documentRejectModal .close-modal');
-    
-    documentCloseButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            const modal = this.closest('.fixed');
-            modal.classList.add('hidden');
-            document.body.style.overflow = '';
-        });
-    });
-    
-    // Belge modalları dışına tıklama
-    const documentModals = [approveModal, rejectModal];
-    documentModals.forEach(modal => {
-        modal.addEventListener('click', function(e) {
-            if (e.target === modal) {
-                modal.classList.add('hidden');
-                document.body.style.overflow = '';
-            }
-        });
+    // Click outside to close
+    ['documentApproveModal', 'documentRejectModal', 'documentDeleteModal'].forEach(modalId => {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    if (modalId === 'documentApproveModal') closeApproveModal();
+                    if (modalId === 'documentRejectModal') closeRejectModal();
+                    if (modalId === 'documentDeleteModal') closeDeleteModal();
+                }
+            });
+        }
     });
 });
 </script>
+
+<?php if (!empty($successMessage)): ?>
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+    showToast('<?php echo addslashes($successMessage); ?>');
+});
+</script>
+<?php endif; ?>
 
 <?php include "admin_footer.php"; ?>

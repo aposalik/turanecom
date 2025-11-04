@@ -26,12 +26,10 @@ if ($result->num_rows === 0) {
 $customer = $result->fetch_assoc();
 
 // Müşterinin başvurularını getir
-$applications_query = "SELECT cr.id, cr.first_name, cr.last_name, cr.created_at, cd.company_name, cs.status, cs.current_step
-                      FROM company_registrations cr 
-                      LEFT JOIN company_details cd ON cr.id = cd.registration_id
-                      LEFT JOIN company_status cs ON cr.id = cs.registration_id
-                      WHERE cr.user_id = ?
-                      ORDER BY cr.created_at DESC";
+$applications_query = "SELECT id, company_name_1 as company_name, status, created_at
+                      FROM company_applications
+                      WHERE user_id = ?
+                      ORDER BY created_at DESC";
 $applications_stmt = $conn->prepare($applications_query);
 $applications_stmt->bind_param("i", $customerId);
 $applications_stmt->execute();
@@ -39,10 +37,10 @@ $applications_result = $applications_stmt->get_result();
 $applications = $applications_result->fetch_all(MYSQLI_ASSOC);
 
 // Müşterinin belgelerini getir
-$documents_query = "SELECT cd.id, cd.document_name, cd.document_type, cd.status, cd.created_at, cd.file_path, cr.id AS registration_id
+$documents_query = "SELECT cd.id, cd.document_name, cd.document_type, cd.status, cd.created_at, cd.file_path, cd.registration_id
                    FROM company_documents cd
-                   JOIN company_registrations cr ON cd.registration_id = cr.id
-                   WHERE cr.user_id = ?
+                   JOIN company_applications ca ON cd.registration_id = ca.id
+                   WHERE ca.user_id = ?
                    ORDER BY cd.created_at DESC";
 $documents_stmt = $conn->prepare($documents_query);
 $documents_stmt->bind_param("i", $customerId);
@@ -50,12 +48,12 @@ $documents_stmt->execute();
 $documents_result = $documents_stmt->get_result();
 $documents = $documents_result->fetch_all(MYSQLI_ASSOC);
 
-// Müşterinin ödemelerini getir
-$payments_query = "SELECT cp.id, cp.amount, cp.status, cp.payment_method, cp.created_at, cr.id AS registration_id
-                  FROM company_payments cp
-                  JOIN company_registrations cr ON cp.registration_id = cr.id
-                  WHERE cr.user_id = ?
-                  ORDER BY cp.created_at DESC";
+// Müşterinin ödemelerini getir (transactions table)
+$payments_query = "SELECT t.id, t.amount, t.status, t.payment_method, t.created_at, ca.id AS registration_id
+                  FROM transactions t
+                  JOIN company_applications ca ON t.company_id = ca.id AND t.company_type = 'company'
+                  WHERE t.user_id = ?
+                  ORDER BY t.created_at DESC";
 $payments_stmt = $conn->prepare($payments_query);
 $payments_stmt->bind_param("i", $customerId);
 $payments_stmt->execute();
@@ -63,17 +61,7 @@ $payments_result = $payments_stmt->get_result();
 $payments = $payments_result->fetch_all(MYSQLI_ASSOC);
 
 // Müşterinin adreslerini getir
-$addresses_query = "SELECT ca.*, cr.id AS registration_id, cd.company_name
-                  FROM company_addresses ca
-                  JOIN company_registrations cr ON ca.registration_id = cr.id
-                  LEFT JOIN company_details cd ON cr.id = cd.registration_id
-                  WHERE cr.user_id = ?
-                  ORDER BY ca.created_at DESC";
-$addresses_stmt = $conn->prepare($addresses_query);
-$addresses_stmt->bind_param("i", $customerId);
-$addresses_stmt->execute();
-$addresses_result = $addresses_stmt->get_result();
-$addresses = $addresses_result->fetch_all(MYSQLI_ASSOC);
+$addresses = []; // Addresses will be managed differently or can be added later
 
 // Durum etiketleri ve renkleri
 $statusColors = [
@@ -87,9 +75,10 @@ $statusColors = [
 ];
 
 $statusLabels = [
-    'pending' => 'Belge Bekliyor',
-    'payment_required' => 'Ödeme Bekliyor',
-    'documents_required' => 'Belgeler İnceleniyor',
+    'pending' => 'Beklemede',
+    'payment_pending' => 'Ödeme Bekliyor',
+    'payment_approved' => 'Ödeme Onaylandı',
+    'documents_pending' => 'Belgeler Bekleniyor',
     'in_progress' => 'İşlemde',
     'completed' => 'Tamamlandı',
     'rejected' => 'Reddedildi',
@@ -178,27 +167,21 @@ include "header.php";
 
 <div class="p-6">
     <!-- Üst Başlık ve Geri Butonu -->
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center">
-            <a href="admin_customers.php" class="mr-4 inline-flex items-center justify-center rounded-full bg-bgray-100 p-2 hover:bg-bgray-200">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 12H5M12 19l-7-7 7-7"></path>
-                </svg>
+            <a href="admin_customers.php" class="mr-4 inline-flex items-center justify-center rounded-lg bg-gray-100 p-2.5 hover:bg-gray-200 transition-colors">
+                <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             </a>
             <div>
-                <h2 class="text-2xl font-bold text-bgray-900"><?php echo htmlspecialchars($customer['first_name'] . ' ' . $customer['last_name']); ?></h2>
-                <p class="text-sm font-medium text-bgray-600">Müşteri #<?php echo $customer['id']; ?> | Kayıt Tarihi: <?php echo date('d.m.Y', strtotime($customer['created_at'])); ?></p>
+                <h2 class="text-3xl font-bold text-gray-900"><?php echo htmlspecialchars($customer['first_name'] . ' ' . $customer['last_name']); ?></h2>
+                <p class="text-sm text-gray-500 mt-1">Müşteri #<?php echo $customer['id']; ?> • Kayıt: <?php echo date('d.m.Y', strtotime($customer['created_at'])); ?></p>
             </div>
         </div>
         <div class="flex items-center space-x-3">
-            <a href="admin_customer_edit.php?id=<?php echo $customer['id']; ?>" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition duration-150">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                </svg>
+            <a href="admin_customer_edit.php?id=<?php echo $customer['id']; ?>" class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 Düzenle
             </a>
-          
         </div>
     </div>
     
@@ -218,9 +201,9 @@ include "header.php";
     <?php endif; ?>
     
     <!-- Müşteri Bilgileri ve İstatistikler -->
-    <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Kişisel Bilgiler Kartı -->
-        <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">Kişisel Bilgiler</h3>
             
             <div class="space-y-4">
@@ -295,111 +278,83 @@ include "header.php";
             </div>
         </div>
         
-        <!-- İstatistikler ve Diğer Bilgiler -->
-        <div class="grid grid-cols-1 gap-6">
-            <!-- İstatistikler Kartı -->
-            <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">İstatistikler</h3>
+        <!-- İstatistikler Kartı -->
+        <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6">İstatistikler</h3>
                 
-                <div class="grid grid-cols-2 gap-6">
+                <div class="space-y-4">
                     <!-- Başvuru Sayısı -->
-                    <div class="bg-indigo-50 rounded-lg p-4">
-                        <h4 class="text-xs font-medium text-indigo-600 uppercase tracking-wide mb-2">Başvurular</h4>
-                        <p class="text-2xl font-bold text-indigo-900"><?php echo count($applications); ?></p>
+                    <div class="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-blue-600 uppercase">Başvurular</p>
+                                <p class="text-2xl font-bold text-blue-900"><?php echo count($applications); ?></p>
+                            </div>
+                        </div>
                     </div>
                     
                     <!-- Belge Sayısı -->
-                    <div class="bg-blue-50 rounded-lg p-4">
-                        <h4 class="text-xs font-medium text-blue-600 uppercase tracking-wide mb-2">Belgeler</h4>
-                        <p class="text-2xl font-bold text-blue-900"><?php echo count($documents); ?></p>
-                    </div>
-                    <!-- Onaylanan Belgeler -->
-                    <div class="bg-green-50 rounded-lg p-4">
-                        <h4 class="text-xs font-medium text-green-600 uppercase tracking-wide mb-2">Onaylı Belgeler</h4>
-                        <p class="text-2xl font-bold text-green-900">
-                            <?php
-                            $approved_docs = 0;
-                            foreach ($documents as $doc) {
-                                if ($doc['status'] === 'approved') {
-                                    $approved_docs++;
-                                }
-                            }
-                            echo $approved_docs;
-                            ?>
-                        </p>
+                    <div class="flex items-center justify-between p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-purple-600 uppercase">Belgeler</p>
+                                <p class="text-2xl font-bold text-purple-900"><?php echo count($documents); ?></p>
+                            </div>
+                        </div>
                     </div>
                     
                     <!-- Toplam Ödeme -->
-                    <div class="bg-purple-50 rounded-lg p-4">
-                        <h4 class="text-xs font-medium text-purple-600 uppercase tracking-wide mb-2">Toplam Ödeme</h4>
-                        <p class="text-2xl font-bold text-purple-900">
-                            $<?php
-                            $total_payment = 0;
-                            foreach ($payments as $payment) {
-                                if ($payment['status'] === 'completed') {
-                                    $total_payment += $payment['amount'];
-                                }
-                            }
-                            echo number_format($total_payment, 2);
-                            ?>
-                        </p>
+                    <div class="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-green-600 uppercase">Toplam Ödeme</p>
+                                <p class="text-2xl font-bold text-green-900">
+                                    $<?php
+                                    $total_payment = 0;
+                                    foreach ($payments as $payment) {
+                                        if ($payment['status'] === 'completed') {
+                                            $total_payment += $payment['amount'];
+                                        }
+                                    }
+                                    echo number_format($total_payment, 2);
+                                    ?>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Hızlı Erişim -->
+                    <div class="pt-4 border-t border-gray-200">
+                        <a href="admin_orders.php?user_id=<?php echo $customer['id']; ?>" class="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors group">
+                            <span class="text-sm font-medium text-gray-700 group-hover:text-blue-600">Tüm Başvuruları Görüntüle</span>
+                            <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </a>
                     </div>
                 </div>
             </div>
-            
-            <!-- Hızlı İşlemler Kartı -->
-            <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Hızlı İşlemler</h3>
-                
-                <div class="space-y-3">
-                    <a href="admin_customer_edit.php?id=<?php echo $customer['id']; ?>" class="flex items-center p-3 rounded-md hover:bg-gray-50 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                        <span class="text-sm font-medium text-gray-700">Müşteri Bilgilerini Düzenle</span>
-                    </a>
-                    
-                
-                    
-                    <a href="admin_orders.php?user_id=<?php echo $customer['id']; ?>" class="flex items-center p-3 rounded-md hover:bg-gray-50 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                        <span class="text-sm font-medium text-gray-700">Tüm Başvuruları Görüntüle</span>
-                    </a>
-                    
-                    <a href="admin_tickets.php?user_id=<?php echo $customer['id']; ?>" class="flex items-center p-3 rounded-md hover:bg-gray-50 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                        </svg>
-                        <span class="text-sm font-medium text-gray-700">Destek Taleplerini Görüntüle</span>
-                    </a>
-                </div>
-            </div>
-        </div>
     </div>
     
     <!-- Tab Menü -->
-    <div class="mb-6">
-        <div class="border-b border-gray-200">
-            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
-                <button class="tab-button active whitespace-nowrap border-b-2 border-success-500 py-4 px-1 text-sm font-medium text-success-600" data-tab="applications">
-                    Başvurular
+    <div class="mb-8">
+        <div class="bg-white rounded-xl shadow-sm p-1 border border-gray-200">
+            <nav class="flex gap-1" aria-label="Tabs">
+                <button class="tab-button active flex-1 py-3 px-4 text-center font-semibold text-white bg-blue-600 rounded-lg transition-colors" data-tab="applications">
+                    Başvurular (<?php echo count($applications); ?>)
                 </button>
-                <button class="tab-button whitespace-nowrap border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700" data-tab="documents">
-                    Belgeler
+                <button class="tab-button flex-1 py-3 px-4 text-center font-semibold text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition-colors" data-tab="documents">
+                    Belgeler (<?php echo count($documents); ?>)
                 </button>
-                <button class="tab-button whitespace-nowrap border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700" data-tab="payments">
-                    Ödemeler
-                </button>
-                <button class="tab-button whitespace-nowrap border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700" data-tab="addresses">
-                    Adresler
-                </button>
-                <button class="tab-button whitespace-nowrap border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700" data-tab="add-address">
-                    Adres Ekle
-                </button>
-                <button class="tab-button whitespace-nowrap border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700" data-tab="add-document">
-                    Dosya Ekle
+                <button class="tab-button flex-1 py-3 px-4 text-center font-semibold text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition-colors" data-tab="payments">
+                    Ödemeler (<?php echo count($payments); ?>)
                 </button>
             </nav>
         </div>
@@ -409,47 +364,48 @@ include "header.php";
     <div>
         <!-- Başvurular Tab İçeriği -->
         <div id="applications-tab" class="tab-content">
-            <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <?php if (count($applications) > 0): ?>
                     <table class="w-full table-auto">
                         <thead>
-                            <tr class="bg-gray-50">
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Şirket</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarih</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Durum</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Adım</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">İşlemler</th>
+                            <tr class="bg-gray-50 border-b border-gray-200">
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Şirket</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Tarih</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Durum</th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">İşlemler</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             <?php foreach ($applications as $app): ?>
-                            <tr class="hover:bg-gray-50">
-                                <td class="px-4 py-3 text-sm font-medium text-gray-900">
-                                    #<?php echo $app['id']; ?>
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-sm mr-3">
+                                            #<?php echo $app['id']; ?>
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold text-gray-900"><?php echo !empty($app['company_name']) ? htmlspecialchars($app['company_name']) : 'Belirtilmemiş'; ?></p>
+                                            <p class="text-xs text-gray-500">Başvuru #<?php echo $app['id']; ?></p>
+                                        </div>
+                                    </div>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-gray-900">
-                                    <?php echo !empty($app['company_name']) ? htmlspecialchars($app['company_name']) : '—'; ?>
+                                <td class="px-6 py-4 text-sm text-gray-600">
+                                    <?php echo date('d.m.Y H:i', strtotime($app['created_at'])); ?>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-gray-900">
-                                    <?php echo date('d.m.Y', strtotime($app['created_at'])); ?>
-                                </td>
-                                <td class="px-4 py-3 text-sm">
+                                <td class="px-6 py-4">
                                     <?php
 $status = $app['status'] ?? 'pending';
 $statusClass = isset($statusColors[$status]) ? $statusColors[$status] : 'bg-gray-100 text-gray-800';
 $statusLabel = isset($statusLabels[$status]) ? $statusLabels[$status] : 'Beklemede';
 ?>
-<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium <?php echo $statusClass; ?>">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold <?php echo $statusClass; ?>">
     <?php echo $statusLabel; ?>
 </span>
 </td>
-<td class="px-4 py-3 text-sm text-gray-900">
-<?php echo !empty($app['current_step']) ? htmlspecialchars($app['current_step']) : '—'; ?>
-</td>
-<td class="px-4 py-3 text-sm font-medium">
-<a href="admin_order_detail.php?id=<?php echo $app['id']; ?>" class="text-success-500 hover:text-success-700">
+<td class="px-6 py-4">
+<a href="admin_order_detail.php?id=<?php echo $app['id']; ?>" class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors">
+    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
     Detay
 </a>
 </td>
@@ -472,63 +428,61 @@ $statusLabel = isset($statusLabels[$status]) ? $statusLabels[$status] : 'Bekleme
 
 <!-- Belgeler Tab İçeriği -->
 <div id="documents-tab" class="tab-content hidden">
-<div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 <div class="overflow-x-auto">
 <?php if (count($documents) > 0): ?>
 <table class="w-full table-auto">
 <thead>
-<tr class="bg-gray-50">
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Belge Adı</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Türü</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Başvuru ID</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarih</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Durum</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">İşlemler</th>
+<tr class="bg-gray-50 border-b border-gray-200">
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Belge</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Başvuru</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Tarih</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Durum</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">İşlemler</th>
 </tr>
 </thead>
 <tbody class="divide-y divide-gray-200">
 <?php foreach ($documents as $doc): ?>
-<tr class="hover:bg-gray-50">
-<td class="px-4 py-3 text-sm text-gray-900">
-<?php echo htmlspecialchars($doc['document_name']); ?>
-</td>
-<td class="px-4 py-3 text-sm text-gray-900">
-<?php
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="px-6 py-4">
+<div class="flex items-center">
+    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+    </div>
+    <div>
+        <p class="font-semibold text-gray-900"><?php echo htmlspecialchars($doc['document_name']); ?></p>
+        <p class="text-xs text-gray-500"><?php
 $docType = isset($documentTypes[$doc['document_type']]) ? $documentTypes[$doc['document_type']] : ucfirst($doc['document_type']);
 echo $docType;
-?>
+?></p>
+    </div>
+</div>
 </td>
-<td class="px-4 py-3 text-sm text-gray-900">
-<a href="admin_order_detail.php?id=<?php echo $doc['registration_id']; ?>" class="text-blue-500 hover:text-blue-700">
+<td class="px-6 py-4">
+<a href="admin_order_detail.php?id=<?php echo $doc['registration_id']; ?>" class="text-blue-600 hover:text-blue-800 font-medium">
     #<?php echo $doc['registration_id']; ?>
 </a>
 </td>
-<td class="px-4 py-3 text-sm text-gray-900">
+<td class="px-6 py-4 text-sm text-gray-600">
 <?php echo date('d.m.Y', strtotime($doc['created_at'])); ?>
 </td>
-<td class="px-4 py-3 text-sm">
+<td class="px-6 py-4">
 <?php
 $status = $doc['status'] ?? 'pending';
 $statusClass = isset($documentStatusColors[$status]) ? $documentStatusColors[$status] : 'bg-gray-100 text-gray-800';
 $statusLabel = isset($documentStatusLabels[$status]) ? $documentStatusLabels[$status] : 'Beklemede';
 ?>
-<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium <?php echo $statusClass; ?>">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold <?php echo $statusClass; ?>">
     <?php echo $statusLabel; ?>
 </span>
 </td>
-<td class="px-4 py-3 text-sm font-medium">
-<div class="flex items-center space-x-3">
-    <a href="../uploads/documents/<?php echo htmlspecialchars($doc['file_path']); ?>" target="_blank" class="text-blue-500 hover:text-blue-700">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-        </svg>
+<td class="px-6 py-4">
+<div class="flex items-center space-x-2">
+    <a href="../uploads/documents/<?php echo htmlspecialchars($doc['file_path']); ?>" target="_blank" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Görüntüle">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
     </a>
-    
-    <a href="admin_order_detail.php?id=<?php echo $doc['registration_id']; ?>" class="text-purple-500 hover:text-purple-700">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
+    <a href="admin_order_detail.php?id=<?php echo $doc['registration_id']; ?>" class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Başvuru Detayı">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
     </a>
 </div>
 </td>
@@ -551,57 +505,62 @@ $statusLabel = isset($documentStatusLabels[$status]) ? $documentStatusLabels[$st
 
 <!-- Ödemeler Tab İçeriği -->
 <div id="payments-tab" class="tab-content hidden">
-<div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 <div class="overflow-x-auto">
 <?php if (count($payments) > 0): ?>
 <table class="w-full table-auto">
 <thead>
-<tr class="bg-gray-50">
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tutar</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ödeme Yöntemi</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Başvuru ID</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarih</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Durum</th>
-<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">İşlemler</th>
+<tr class="bg-gray-50 border-b border-gray-200">
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Tutar</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Ödeme Yöntemi</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Başvuru</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Tarih</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Durum</th>
+<th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">İşlemler</th>
 </tr>
 </thead>
 <tbody class="divide-y divide-gray-200">
 <?php foreach ($payments as $payment): ?>
-<tr class="hover:bg-gray-50">
-<td class="px-4 py-3 text-sm font-medium text-gray-900">
-#<?php echo $payment['id']; ?>
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="px-6 py-4">
+<div class="flex items-center">
+    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </div>
+    <div>
+        <p class="font-bold text-gray-900">$<?php echo number_format($payment['amount'], 2); ?></p>
+        <p class="text-xs text-gray-500">#<?php echo $payment['id']; ?></p>
+    </div>
+</div>
 </td>
-<td class="px-4 py-3 text-sm text-gray-900">
-$<?php echo number_format($payment['amount'], 2); ?>
-</td>
-<td class="px-4 py-3 text-sm text-gray-900">
+<td class="px-6 py-4 text-sm text-gray-600">
 <?php 
 $paymentMethod = $payment['payment_method'] === 'credit_card' ? 'Kredi Kartı' : 
     ($payment['payment_method'] === 'bank_transfer' ? 'Banka Transferi' : ucfirst($payment['payment_method']));
 echo $paymentMethod;
 ?>
 </td>
-<td class="px-4 py-3 text-sm text-gray-900">
-<a href="admin_order_detail.php?id=<?php echo $payment['registration_id']; ?>" class="text-blue-500 hover:text-blue-700">
+<td class="px-6 py-4">
+<a href="admin_order_detail.php?id=<?php echo $payment['registration_id']; ?>" class="text-blue-600 hover:text-blue-800 font-medium">
     #<?php echo $payment['registration_id']; ?>
 </a>
 </td>
-<td class="px-4 py-3 text-sm text-gray-900">
-<?php echo date('d.m.Y', strtotime($payment['created_at'])); ?>
+<td class="px-6 py-4 text-sm text-gray-600">
+<?php echo date('d.m.Y H:i', strtotime($payment['created_at'])); ?>
 </td>
-<td class="px-4 py-3 text-sm">
+<td class="px-6 py-4">
 <?php
 $status = $payment['status'] ?? 'pending';
 $statusClass = isset($paymentStatusColors[$status]) ? $paymentStatusColors[$status] : 'bg-gray-100 text-gray-800';
 $statusLabel = isset($paymentStatusLabels[$status]) ? $paymentStatusLabels[$status] : 'Beklemede';
 ?>
-<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium <?php echo $statusClass; ?>">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold <?php echo $statusClass; ?>">
     <?php echo $statusLabel; ?>
 </span>
 </td>
-<td class="px-4 py-3 text-sm font-medium">
-<a href="admin_order_detail.php?id=<?php echo $payment['registration_id']; ?>" class="text-success-500 hover:text-success-700">
+<td class="px-6 py-4">
+<a href="admin_order_detail.php?id=<?php echo $payment['registration_id']; ?>" class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors">
+    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
     Detay
 </a>
 </td>
@@ -997,3 +956,34 @@ function editAddress(addressId) {
 </script>
 
 <?php include "admin_footer.php"; ?>
+
+<script>
+// Tab menü işlevselliği
+document.addEventListener('DOMContentLoaded', function() {
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+    
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Tüm butonları pasif yap
+            tabButtons.forEach(btn => {
+                btn.classList.remove('text-white', 'bg-blue-600');
+                btn.classList.add('text-gray-700', 'bg-white');
+            });
+            
+            // Tıklanan butonu aktif yap
+            this.classList.remove('text-gray-700', 'bg-white');
+            this.classList.add('text-white', 'bg-blue-600');
+            
+            // Tüm içerikleri gizle
+            tabContents.forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // İlgili içeriği göster
+            const tabId = this.getAttribute('data-tab');
+            document.getElementById(tabId + '-tab').classList.remove('hidden');
+        });
+    });
+});
+</script>

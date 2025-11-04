@@ -1,34 +1,53 @@
 <?php
 session_start();
 
+if (!isset($_SESSION['admin_id']) || $_SESSION['user_role'] !== 'admin') {
+    header('Location: ../index.php');
+    exit;
+}
 
 require_once '../includes/db_config.php';
 
+// Filtreleme
+$date_filter = $_GET['date'] ?? 'all';
+$status_filter = $_GET['status'] ?? 'all';
+
+$date_condition = '';
+if ($date_filter === 'today') {
+    $date_condition = " AND DATE(created_at) = CURDATE()";
+} elseif ($date_filter === 'week') {
+    $date_condition = " AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+} elseif ($date_filter === 'month') {
+    $date_condition = " AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+}
+
 // İstatistikler
 $stats = [
-    'pending_applications' => $pdo->query("SELECT COUNT(*) FROM company_applications WHERE status = 'pending_payment'")->fetchColumn(),
-    'pending_payments' => $pdo->query("SELECT COUNT(*) FROM transactions WHERE status = 'pending'")->fetchColumn(),
-    'pending_documents' => $pdo->query("SELECT COUNT(*) FROM requested_documents WHERE is_uploaded = 0")->fetchColumn(),
-    'active_users' => $pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn(),
+    'total_applications' => $pdo->query("SELECT COUNT(*) FROM company_applications WHERE 1=1 $date_condition")->fetchColumn(),
+    'active_applications' => $pdo->query("SELECT COUNT(*) FROM company_applications WHERE status IN ('paid', 'processing') $date_condition")->fetchColumn(),
+    'total_revenue' => $pdo->query("SELECT COALESCE(SUM(final_amount), 0) FROM company_applications WHERE status != 'cancelled' $date_condition")->fetchColumn(),
+    'pending_documents' => $pdo->query("SELECT COUNT(*) FROM requested_documents WHERE is_uploaded = 0 AND is_required = 1")->fetchColumn(),
 ];
 
-// Son başvurular
+// Son başvurular (filtrelenmiş)
+$status_condition = $status_filter !== 'all' ? " AND ca.status = '$status_filter'" : '';
 $recent_applications = $pdo->query("
-    SELECT ca.*, u.first_name, u.last_name, u.email, cn.name as country_name
+    SELECT ca.*, u.first_name, u.last_name, u.email, s.state_name
     FROM company_applications ca
     JOIN users u ON ca.user_id = u.id
-    JOIN countries cn ON cn.code = 'US'
+    LEFT JOIN states s ON ca.state_code = s.state_code
+    WHERE 1=1 $date_condition $status_condition
     ORDER BY ca.created_at DESC
-    LIMIT 10
+    LIMIT 8
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 // Bekleyen ödemeler
 $pending_payments = $pdo->query("
-    SELECT t.*, u.first_name, u.last_name, p.name as package_name
+    SELECT t.*, u.first_name, u.last_name, ca.company_name_1
     FROM transactions t
     JOIN users u ON t.user_id = u.id
-    JOIN packages p ON t.package_id = p.id
-    WHERE t.status = 'pending'
+    LEFT JOIN company_applications ca ON t.id = ca.transaction_id
+    WHERE t.status = 'pending' $date_condition
     ORDER BY t.created_at DESC
     LIMIT 5
 ")->fetchAll(PDO::FETCH_ASSOC);
@@ -89,64 +108,81 @@ $pageTitle = "Admin Dashboard";
         </header>
 
         <div class="p-4 lg:p-8">
+            <!-- Filtreler -->
+            <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                <form method="GET" class="flex flex-wrap gap-3 items-center">
+                    <select name="date" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="all" <?= $date_filter === 'all' ? 'selected' : '' ?>>Tüm Zamanlar</option>
+                        <option value="today" <?= $date_filter === 'today' ? 'selected' : '' ?>>Bugün</option>
+                        <option value="week" <?= $date_filter === 'week' ? 'selected' : '' ?>>Son 7 Gün</option>
+                        <option value="month" <?= $date_filter === 'month' ? 'selected' : '' ?>>Son 30 Gün</option>
+                    </select>
+                    <select name="status" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="all" <?= $status_filter === 'all' ? 'selected' : '' ?>>Tüm Durumlar</option>
+                        <option value="pending_payment" <?= $status_filter === 'pending_payment' ? 'selected' : '' ?>>Ödeme Bekliyor</option>
+                        <option value="paid" <?= $status_filter === 'paid' ? 'selected' : '' ?>>Ödendi</option>
+                        <option value="processing" <?= $status_filter === 'processing' ? 'selected' : '' ?>>İşlemde</option>
+                        <option value="completed" <?= $status_filter === 'completed' ? 'selected' : '' ?>>Tamamlandı</option>
+                    </select>
+                    <?php if ($date_filter !== 'all' || $status_filter !== 'all'): ?>
+                    <a href="index.php" class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">Filtreleri Temizle</a>
+                    <?php endif; ?>
+                </form>
+            </div>
+            
             <!-- İstatistik Kartları -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 lg:gap-6 mb-8">
-                <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 shadow-lg text-white">
                     <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 bg-gradient-to-r from-orange-100 to-amber-100 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
                         </div>
-                        <span class="text-sm text-orange-600 font-medium">Yeni</span>
                     </div>
-                    <h3 class="text-sm font-medium text-gray-500">Bekleyen Başvurular</h3>
-                    <p class="text-2xl font-bold text-gray-900 mt-1"><?= $stats['pending_applications'] ?></p>
+                    <h3 class="text-sm font-medium opacity-90">Toplam Başvuru</h3>
+                    <p class="text-3xl font-bold mt-1"><?= $stats['total_applications'] ?></p>
                 </div>
 
-                <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-6 shadow-lg text-white">
                     <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 bg-gradient-to-r from-yellow-100 to-amber-100 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <h3 class="text-sm font-medium opacity-90">Aktif Başvuru</h3>
+                    <p class="text-3xl font-bold mt-1"><?= $stats['active_applications'] ?></p>
+                </div>
+
+                <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-6 shadow-lg text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                         </div>
-                        <span class="text-sm text-yellow-600 font-medium">Bekliyor</span>
                     </div>
-                    <h3 class="text-sm font-medium text-gray-500">Onay Bekleyen Ödemeler</h3>
-                    <p class="text-2xl font-bold text-gray-900 mt-1"><?= $stats['pending_payments'] ?></p>
+                    <h3 class="text-sm font-medium opacity-90">Toplam Ödeme</h3>
+                    <p class="text-3xl font-bold mt-1">$<?= number_format($stats['total_revenue'], 2) ?></p>
                 </div>
 
-                <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-6 shadow-lg text-white">
                     <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 bg-gradient-to-r from-red-100 to-pink-100 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
                         </div>
-                        <span class="text-sm text-red-600 font-medium">Eksik</span>
                     </div>
-                    <h3 class="text-sm font-medium text-gray-500">Bekleyen Belgeler</h3>
-                    <p class="text-2xl font-bold text-gray-900 mt-1"><?= $stats['pending_documents'] ?></p>
-                </div>
-
-                <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 bg-gradient-to-r from-green-100 to-emerald-100 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                            </svg>
-                        </div>
-                        <span class="text-sm text-green-600 font-medium">Aktif</span>
-                    </div>
-                    <h3 class="text-sm font-medium text-gray-500">Aktif Kullanıcılar</h3>
-                    <p class="text-2xl font-bold text-gray-900 mt-1"><?= $stats['active_users'] ?></p>
+                    <h3 class="text-sm font-medium opacity-90">Bekleyen Belge</h3>
+                    <p class="text-3xl font-bold mt-1"><?= $stats['pending_documents'] ?></p>
                 </div>
             </div>
 
-            <!-- Son Başvurular ve Bekleyen Ödemeler -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Son Başvurular -->
+            <!-- Son Başvurular -->
+            <div class="grid grid-cols-1 gap-6">
                 <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-gray-100">
                         <div class="flex items-center justify-between">
@@ -168,11 +204,12 @@ $pageTitle = "Admin Dashboard";
                             <tbody class="bg-white divide-y divide-gray-200">
                                 <?php foreach ($recent_applications as $app): ?>
                                 <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4 whitespace-nowrap">
+                                    <td class="px-6 py-4">
                                         <div class="flex items-center">
                                             <div>
                                                 <div class="text-sm font-medium text-gray-900"><?= $app['company_name_1'] ?></div>
-                                                <div class="text-sm text-gray-500"><?= $app['first_name'] . ' ' . $app['last_name'] ?></div>
+                                                <div class="text-xs text-gray-500"><?= $app['company_type'] ?> - <?= $app['state_name'] ?></div>
+                                                <div class="text-xs text-gray-400 mt-1"><?= $app['first_name'] . ' ' . $app['last_name'] ?></div>
                                             </div>
                                         </div>
                                     </td>
@@ -201,50 +238,6 @@ $pageTitle = "Admin Dashboard";
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                         <a href="application-detail.php?id=<?= $app['id'] ?>" class="text-blue-600 hover:text-blue-900">Detay</a>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Bekleyen Ödemeler -->
-                <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-gray-100">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-lg font-semibold text-gray-900">Bekleyen Ödemeler</h3>
-                            <a href="payments.php" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
-                                Tümünü Gör
-                            </a>
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Müşteri</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tutar</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">İşlem</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                <?php foreach ($pending_payments as $payment): ?>
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <div class="flex items-center">
-                                            <div>
-                                                <div class="text-sm font-medium text-gray-900"><?= $payment['first_name'] . ' ' . $payment['last_name'] ?></div>
-                                                <div class="text-sm text-gray-500"><?= $payment['package_name'] ?></div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <div class="text-sm text-gray-900">$<?= number_format($payment['amount'], 2) ?></div>
-                                        <div class="text-sm text-gray-500"><?= $payment['currency'] ?></div>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <a href="payment-detail.php?id=<?= $payment['id'] ?>" class="text-blue-600 hover:text-blue-900">Kontrol Et</a>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
